@@ -34,7 +34,6 @@ Never on screen: <secrets, real tokens or encoded ids, internal names the user e
   - ["Here is the file"]: code card rises in.
   - ["this line"]: band on line 2; a "what if" tag beside it.
 - Source: `<path>:<lines>` for every claim the scene makes.
-- Voice: presenter
 - Narration: Here is the file, and this line is the one that matters.
 
 ---

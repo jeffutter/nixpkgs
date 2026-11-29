@@ -40,12 +40,14 @@ NIGHT = {
 FONT, MONO = "Inter", "JetBrains Mono"
 
 # Voice styles chosen by Jeff (2026-11-03). Add a style here, never ad hoc in a call.
+# Zonos 3 Mini is the default and takes no instruct or style tags; the Breeze style is how you steer tone.
+RELAXED = ("Speak in a relaxed, friendly, conversational tone, like explaining "
+           "something interesting to a colleague.")
 VOICE_STYLES = {
-    # Default: Breeze with a relaxed instruct; guidance_scale 2 turns on CFG so it takes effect.
-    "relaxed": {"model": "breeze", "options": {
-        "instruct": "Speak in a relaxed, friendly, conversational tone, like explaining "
-                    "something interesting to a colleague.",
-        "guidance_scale": 2.0}, "prefix": ""},
+    # Default. Nothing to tune: Zonos reads the voice reference as-is.
+    "zonos": {"model": "zonos3-mini", "options": {}, "prefix": ""},
+    # Breeze with a relaxed conversational instruct. guidance_scale must be above 1 for it to take effect.
+    "relaxed": {"model": "breeze", "options": {"instruct": RELAXED, "guidance_scale": 2.0}, "prefix": ""},
     # Backup: Higgs reads inline tags and ignores instruct.
     "expressive": {"model": "higgs", "options": {}, "prefix": "<|prosody:expressive_high|>"},
     # Only when a really enthusiastic read is wanted.
@@ -62,6 +64,7 @@ TAIL = TRANSITION + 0.5
 HOLD_MAX = 1.0
 LOUDNESS = {"I": -20.0, "TP": -2.0, "LRA": 11.0}
 FADE_IN, FADE_OUT = 0.05, 0.3
+LIMIT = 0.708  # -3 dBFS sample peak per clip, so the final true peak stays under -2 dBTP
 CAPTION_MAX_CHARS = 90
 XFADE_NAMES = {
     "fade", "fadeblack", "fadewhite", "dissolve", "wipeleft", "wiperight", "wipeup",
@@ -104,7 +107,7 @@ def load_scenes(path):
 
 # Characters per chunk in the TTS server. Each chunk is generated from the voice reference alone,
 # with its own seed, so a longer text changes tone at the join; send it as one chunk instead.
-TTS_CHUNK = {"breeze": 600, "higgs": 1024}
+TTS_CHUNK = {"zonos3-mini": 300, "breeze": 600, "higgs": 1024}
 
 
 def voice_body(scene, style):
@@ -397,11 +400,22 @@ def srt_time(t):
 def clean_narration(src, dst):
     """Remove the TTS noise floor and fade both ends so clips do not start or stop abruptly."""
     length = duration(src)
-    chain = (f"highpass=f=70,afftdn=nr=12:nf=-50:tn=1,aresample={RATE},"
-             f"aformat=channel_layouts=stereo,afade=t=in:d={FADE_IN},"
+    shaped = Path(dst).with_suffix(".shaped.wav")
+    run(["ffmpeg", "-y", "-v", "error", "-i", src, "-af",
+         f"highpass=f=70,afftdn=nr=12:nf=-50:tn=1,aresample={RATE},aformat=channel_layouts=stereo",
+         "-c:a", "pcm_s16le", shaped])
+    gain = LOUDNESS["I"] - integrated_lufs(shaped)
+    chain = (f"volume={gain:.2f}dB,alimiter=limit={LIMIT}:level=disabled:attack=2:release=60,"
+             f"afade=t=in:d={FADE_IN},"
              f"afade=t=out:st={max(0.0, length - FADE_OUT):.3f}:d={FADE_OUT}")
-    run(["ffmpeg", "-y", "-v", "error", "-i", src, "-af", chain, "-c:a", "pcm_s16le", dst])
+    run(["ffmpeg", "-y", "-v", "error", "-i", shaped, "-af", chain, "-c:a", "pcm_s16le", dst])
+    shaped.unlink()
     return duration(dst)
+
+
+def integrated_lufs(path):
+    err = run(["ffmpeg", "-hide_banner", "-nostats", "-i", path, "-af", "ebur128", "-f", "null", "-"]).stderr
+    return float(re.findall(r"I:\s+(-?[\d.]+) LUFS", err)[-1])
 
 
 def pauses(audio):
@@ -597,7 +611,7 @@ def main():
 
     s = sub.add_parser("voice", help="render narration for every scene")
     s.add_argument("scenes")
-    s.add_argument("--style", choices=styles, default="relaxed")
+    s.add_argument("--style", choices=styles, default="zonos")
     s.add_argument("--only", nargs="*", help="scene ids to render (default: all)")
     s.set_defaults(fn=cmd_voice)
 
@@ -621,14 +635,14 @@ def main():
 
     s = sub.add_parser("cues", help="print narration length and caption cue times per scene")
     s.add_argument("scenes")
-    s.add_argument("--style", choices=styles, default="relaxed")
+    s.add_argument("--style", choices=styles, default="zonos")
     s.add_argument("--only", nargs="*")
     s.set_defaults(fn=cmd_cues)
 
     s = sub.add_parser("assemble", help="scenes + narration -> MP4")
     s.add_argument("scenes")
     s.add_argument("out")
-    s.add_argument("--style", choices=styles, default="relaxed", help="which audio/<style>/ to use")
+    s.add_argument("--style", choices=styles, default="zonos", help="which audio/<style>/ to use")
     s.set_defaults(fn=cmd_assemble)
 
     s = sub.add_parser("check", help="print streams, caption default flag, loudness and peak")

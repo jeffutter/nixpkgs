@@ -6,7 +6,7 @@
   curl,
 }:
 
-# Text-to-speech skill (Kokoro, Breeze, Higgs behind llama-swap's
+# Text-to-speech skill (Kokoro, Zonos, Breeze, Higgs behind llama-swap's
 # /v1/audio/speech). The tool reads TTS_API from the environment
 # (jeff.endpoints.ttsApi, exported by home.sessionVariables in ai.nix) and exits
 # if it is unset; `--api` overrides it.

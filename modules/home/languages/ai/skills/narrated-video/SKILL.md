@@ -9,7 +9,7 @@ Fixed values:
 - Tool: `@video@`. Make every call through it. `video` below means this path. It pins ffmpeg, MP4Box (gpac), d2, resvg, vl2svg (Vega-Lite), agg (asciinema), marp, node, Pele, curl, Inter and JetBrains Mono. Do not run `nix shell` for these.
 - Worked example: `assets/example/` beside this file (`scenes.json`, `slides/deck.md`, `diagrams/`, `terminal/`). Copy it to start a new project.
 - Slide theme: `assets/night.css` (Marp theme `night`). Its colours are the `NIGHT` table at the top of `scripts/video.py`. Every renderer reads that table.
-- Narration voice: Jeff's cloned `jeff` voice, seed 7, style `relaxed` (Breeze, relaxed conversational instruct, guidance_scale 2). This is Jeff's chosen default. `--style expressive` (Higgs, `<|prosody:expressive_high|>`) is the backup. Use `--style enthusiastic` (Higgs, `<|emotion:enthusiasm|>`) only when Jeff asks for a really enthusiastic read. The `tts-speech` skill explains the controls.
+- Narration voice: Jeff's cloned `jeff` voice, seed 7, style `zonos` (Zonos 3 Mini, no style options). This is Jeff's chosen default. `--style relaxed` (Breeze with a relaxed conversational instruct, `guidance_scale` 2) steers the tone when Zonos's read is flat. `--style expressive` (Higgs, `<|prosody:expressive_high|>`) is the backup. Use `--style enthusiastic` (Higgs, `<|emotion:enthusiasm|>`) only when Jeff asks for a really enthusiastic read. The `tts-speech` skill explains the controls.
 - Use the cloned voice only for content Jeff wants said in his own voice.
 
 Project layout (paths in `scenes.json` are relative to it):
@@ -40,9 +40,9 @@ Steps:
    - Write for the ear. Spell out numbers, units and symbols ("one hundred percent", "thirty two").
    - Use commas for pauses.
    - Never split sentences to work around TTS problems. Jeff finds it choppy.
-   - Known `say` spellings for Breeze: "id" as "eye dee", "UI" as "you eye", and a camelCase name like "pageUI" hyphenated as "page-you-eye" (with spaces it gets a gap). Write "json" as "jason"; alone it is read as "jotson".
+   - `say` spellings, known from Breeze and not yet checked by ear on Zonos: "id" as "eye dee", "UI" as "you eye", a camelCase name like "pageUI" hyphenated as "page-you-eye", and "json" as "jason".
 
-3. Render the narration first, because its length sets every scene's length: `video voice scenes.json`. A scene renders again only when its text, model, style or seed changed, so rerun freely. Use `--only <id>...` for one scene. The server splits text over 600 characters (Breeze) into chunks generated independently, so the tone jumps at the join; `video voice` sends longer text as one chunk (`options.text_chunk_size`). Then run the `stt-transcribe` skill on each clip and compare it word by word with `say`. Flag names and acronyms for Jeff's ear rather than re-rendering on a mishearing. Parakeet writes "cache" as "cash" and drops "ö".
+3. Render the narration first, because its length sets every scene's length: `video voice scenes.json`. A scene renders again only when its text, model, style or seed changed, so rerun freely. Use `--only <id>...` for one scene. The server splits text over its per-model limit (300 characters for Zonos, 600 for Breeze) into chunks generated independently, so the tone jumps at the join; `video voice` sends longer text as one chunk (`options.text_chunk_size`). Then run the `stt-transcribe` skill on each clip and compare it word by word with `say`. Flag names and acronyms for Jeff's ear rather than re-rendering on a mishearing. Parakeet writes "cache" as "cash" and drops "ö".
 
 4. Make the visuals. Each parallel area (slides, diagrams, terminal) can go to its own subagent with this skill's path, the storyboard and the theme. Each subagent logs problems to `problems-<area>.md`.
    - Slides: run `video slides slides/deck.md slides`. Write each build step as its own slide; Marp has no per-step PNGs. Layout classes: `title` (with `.glyph`, `p.subtitle`, `p.footer`), `bullets` (numbered cards), and the `.cols` / `.col.good` / `.col.bad` two-column cards. See the example deck. If the command exits 2 because headless Chrome could not start, follow "Slides without a browser launch".
@@ -67,7 +67,7 @@ Steps:
    - diagram stages that shift position between scenes
 
 7. Assemble: `video assemble scenes.json out/<name>.mp4` (add `--style` if you rendered another voice). It takes about 30 s for 2 minutes of video. It runs these steps:
-   - de-noises and fades each narration clip
+   - de-noises and fades each narration clip, and sets it to -20 LUFS (takes differ by as much as 16 dB)
    - holds each visual for 0.4 s of lead, the narration, and a 1.3 s tail
    - joins the scenes with 0.8 s transitions
    - normalises loudness in two linear passes
@@ -75,7 +75,7 @@ Steps:
    - sets the subtitle track to off
 
 8. Check the result.
-   - Run `video check out/<name>.mp4`. Confirm it shows h264, aac, and a mov_text track marked "not default", with loudness about -20 LUFS and true peak at or below -2 dBFS.
+   - Run `video check out/<name>.mp4`. Confirm it shows h264, aac, and a `mov_text` track marked "not default", with loudness about -20 LUFS and true peak at or below -2 dBFS.
    - Extract one frame per scene with `video frame`, using the scene start times that assemble printed, and look at each.
    - Then give the user the path. If `open` is blocked, give them `! open <path>` to run. Ask them to judge the voice, pacing and pronunciation, because you cannot hear the audio.
 
@@ -89,6 +89,6 @@ Slides without a browser launch (when `video slides` exits 2):
 When something fails:
 - Headless Chrome fails to start: `marp --images png` reports "browser is already running for userDataDir", and VHS reports "could not start browser". Inside the Claude Code sandbox, the cause is a denied Unix-socket bind for Chrome's `SingletonSocket` in the temp directory. Use the Playwright route above. Do not try to bypass the sandbox; changing it is the user's decision.
 - `video voice` retries a short or failed download 3 times. Python urllib downloads came back truncated through the sandbox proxy, and curl did not, so the tool uses curl. If a scene still fails, rerun with `--only <id>`. The first call after a model swap takes about 40 s.
-- `speed` returns an error on Breeze, and `exaggeration` is ignored. Pacing comes from punctuation and the style.
+- `speed` returns an error on Zonos and on Breeze. Zonos takes no style instruct; Breeze does, through `--style relaxed`. Pacing comes from punctuation.
 - Captions are timed per sentence, not per word, because neither TTS nor STT returns word timestamps here.
 - A tool is missing or broken: see `references/alternatives.md` for the ranked fallbacks for each stage, and for the better tools to use once a browser can start.

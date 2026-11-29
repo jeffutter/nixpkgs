@@ -2,7 +2,7 @@
 name: talk
 description: Turn spoken-reply voice mode on or off for this session. Replies are read aloud and written to be heard.
 disable-model-invocation: true
-argument-hint: "[on [kokoro|breeze|higgs|say] | off | status]"
+argument-hint: "[on [kokoro|zonos3-mini|breeze|higgs|say] | off | status]"
 ---
 
 Run this one command and nothing else:

@@ -3,7 +3,7 @@
 A scene is a `### <id>` block in script.md. The lines this reads:
   - Narration: <caption text>         narrated scene (one line, written for the ear)
   ... Audio: `music/<file>.wav`        music scene (jingle, bumper, outro); no narration
-  - Voice: presenter|relaxed|dramatic optional; default DEFAULT_VOICE
+  - Voice: <style in video.py>       optional; default DEFAULT_VOICE
   - Transition: <xfade name>          optional; default fade
   - Seed: <n> (<why>)                 optional; replaces the TTS seed for this scene
   - Hold: <seconds> s (<why>)         optional; how long the visual may run past narration + tail
@@ -21,7 +21,7 @@ import os
 import re
 from pathlib import Path
 
-DEFAULT_VOICE = "presenter"
+DEFAULT_VOICE = "zonos"
 BED_LEAD = 1.2
 
 root = Path(os.environ.get("PRESENT_ROOT", Path.cwd()))

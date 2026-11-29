@@ -21,7 +21,6 @@ A narrated scene:
   - ["The client sends"]: <what appears>
   - ["A bad value"]: <what changes>
 - Source: `<path>:<lines>`, one per claim the scene makes.
-- Voice: relaxed
 - Transition: fade
 - Narration: <one line, written for the ear>
 ```
@@ -39,7 +38,7 @@ A music scene (opener, bumper, outro) names its audio file and has no narration:
 What `present scenes` reads:
 - `- Narration:` the caption, one line. No em or en dashes (the build rejects them).
 - `Audio:` followed by a backticked path, anywhere in the block: a music scene. Its cut is set in `music.json` under the same id.
-- `- Voice:` presenter (default), relaxed or dramatic.
+- `- Voice:` optional. zonos (default, Zonos 3 Mini), or presenter, relaxed or dramatic (Breeze, tone steered by an instruct), or expressive or enthusiastic (Higgs).
 - `- Transition:` an xfade name (see the narrated-video skill). Default fade. Give each bumper its own and use `fadeblack` into the outro.
 - `- Seed: 42 (<why>)`: a TTS seed for this scene only. Use it when one take changes tone partway through (sounds close-mic'd or in another room from one sentence on). Try two or three seeds and keep the one Jeff picks.
 - `- Hold: 2.6 s (<why>)`: the visual may run this long past the narration and tail, for a beat that stays up after the words end. Without it, `present video assemble` stops on a visual more than 1 s longer, because that visual was rendered for an older, longer narration.

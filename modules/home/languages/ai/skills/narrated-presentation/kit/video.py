@@ -45,18 +45,20 @@ NIGHT = {
 FONT, MONO = "Inter", "JetBrains Mono"
 
 # Voice styles chosen by Jeff. A scene's "voice" key picks one; add a style here, never ad hoc in a call.
-# Breeze needs guidance_scale above 1 for the instruct to take effect.
+# Zonos 3 Mini is the default and takes no instruct or style tags, so there is nothing to tune.
+# The Breeze styles are how you steer tone; guidance_scale must be above 1 for an instruct to take effect.
 PRESENTER = ("Speak like an engaged presenter walking colleagues through a demo you care about. "
              "Vary your pace and pitch, lean on the important words, let questions sound like "
              "questions, and keep it relaxed and friendly.")
+RELAXED = ("Speak in a relaxed, friendly, conversational tone, like explaining "
+           "something interesting to a colleague.")
 VOICE_STYLES = {
-    # The default for most scenes.
+    # The default for a scene that names no voice.
+    "zonos": {"model": "zonos3-mini", "options": {}, "prefix": ""},
+    # Engaged and varied, for most scenes when you want Breeze's read.
     "presenter": {"model": "breeze", "options": {"instruct": PRESENTER, "guidance_scale": 2.0}, "prefix": ""},
     # Calm, for dense scenes: code walk-throughs, internals, step lists.
-    "relaxed": {"model": "breeze", "options": {
-        "instruct": "Speak in a relaxed, friendly, conversational tone, like explaining "
-                    "something interesting to a colleague.",
-        "guidance_scale": 2.0}, "prefix": ""},
+    "relaxed": {"model": "breeze", "options": {"instruct": RELAXED, "guidance_scale": 2.0}, "prefix": ""},
     # Openers and big moments only; it over-emphasises if used widely.
     "dramatic": {"model": "breeze", "options": {"instruct": PRESENTER, "guidance_scale": 2.6}, "prefix": ""},
     # Backups: Higgs reads inline tags and ignores instruct.
@@ -117,7 +119,7 @@ def load_scenes(path):
 
 # Characters per chunk in the TTS server. Each chunk is generated from the voice reference alone,
 # with its own seed, so a longer text changes tone at the join; send it as one chunk instead.
-TTS_CHUNK = {"breeze": 600, "higgs": 1024}
+TTS_CHUNK = {"zonos3-mini": 300, "breeze": 600, "higgs": 1024}
 
 
 def voice_body(scene, style):
@@ -409,17 +411,18 @@ def srt_time(t):
     return f"{h:02}:{m:02}:{s:02},{ms:03}"
 
 
-# Breeze clips come out dark (little energy above 1 kHz) and about -35 LUFS: cut the boom and
-# low mids, lift presence and air, then even out the level.
+# Zonos clips come out dark and anywhere from about -25 to -41 LUFS (Breeze clips were near -35):
+# cut the boom and low mids, lift presence and air, then even out the level.
 SPEECH_EQ = ("highpass=f=80,afftdn=nr=12:nf=-50:tn=1,"
              "equalizer=f=180:t=q:w=0.9:g=-2.5,equalizer=f=380:t=q:w=1.0:g=-2.5,"
              "equalizer=f=3200:t=q:w=0.9:g=3.5,highshelf=f=7000:g=3,"
              "acompressor=threshold=-26dB:ratio=2.5:attack=8:release=150")
 SPEECH_LUFS = -20.0
 LIMIT = 0.708  # -3 dBFS sample peak, so the final true peak stays under -2 dBTP
-# Each Breeze take has its own tone: one can carry 4 dB less low end than the next, which sounds
-# like a different room. Every clip is EQ'd so its band balance (dB relative to the clip's overall
-# RMS) lands on this target, the median of one course's jeff-voice clips after SPEECH_EQ.
+# Each take has its own tone, which can sound like a different room. Every clip is EQ'd so its band
+# balance (dB relative to the clip's overall RMS) lands on this target, the median of one course's
+# jeff-voice clips after SPEECH_EQ. Those clips came from Breeze; Zonos test clips land within
+# 1.5 dB of it after the three passes.
 BANDS = (63, 125, 250, 500, 1000, 2000, 4000, 8000)  # octave centres, Hz
 BAND_TARGET = (-19.1, -9.2, -5.5, -8.6, -9.8, -12.9, -13.9, -20.0)
 BAND_MAX_DB = 6.0
@@ -682,7 +685,7 @@ def main():
 
     s = sub.add_parser("voice", help="render narration for every scene")
     s.add_argument("scenes")
-    s.add_argument("--style", choices=styles, default="presenter", help="style for scenes without a voice key")
+    s.add_argument("--style", choices=styles, default="zonos", help="style for scenes without a voice key")
     s.add_argument("--only", nargs="*", help="scene ids to render (default: all)")
     s.set_defaults(fn=cmd_voice)
 

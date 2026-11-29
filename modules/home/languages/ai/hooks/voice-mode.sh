@@ -1,5 +1,5 @@
 # voice-mode: per-session spoken replies for Claude Code.
-#   voice-mode set SESSION on [kokoro|breeze|higgs|say] | off | status
+#   voice-mode set SESSION on [kokoro|zonos3-mini|breeze|higgs|say] | off | status
 #   voice-mode inject   UserPromptSubmit hook: adds listening rules, silences old audio
 #   voice-mode speak    Stop hook: reads the reply aloud
 # State lives in /tmp/claude-<uid>/voice-mode/<session>.on (content = engine).
@@ -36,9 +36,9 @@ set)
   case $action in
   on)
     case $engine in
-    kokoro | breeze | higgs | say) ;;
+    kokoro | zonos3-mini | breeze | higgs | say) ;;
     *)
-      echo "voice-mode: engine must be kokoro, breeze, higgs or say" >&2
+      echo "voice-mode: engine must be kokoro, zonos3-mini, breeze, higgs or say" >&2
       exit 1
       ;;
     esac
@@ -116,15 +116,14 @@ speak)
   stop_playback "$sid"
   out="$dir/$sid.mp3"
   args=(say "$text" --model "$engine" --out "$out")
-  # tts defaults to voice jeff, which only breeze and higgs have.
-  case $engine in
-  kokoro) args+=(--voice af_heart) ;;
-  breeze)
-    args+=(--voice jeff
-      --option "instruct=Speak in a relaxed, friendly, conversational tone, like explaining something interesting to a colleague."
+  # tts defaults to voice jeff, which kokoro does not have.
+  if [[ $engine == kokoro ]]; then args+=(--voice af_heart); fi
+  # Breeze takes no tone control unless you give it an instruct, and guidance_scale
+  # must be above 1 for the instruct to take effect. Zonos and Higgs need neither.
+  if [[ $engine == breeze ]]; then
+    args+=(--option "instruct=Speak in a relaxed, friendly, conversational tone, like explaining something interesting to a colleague."
       --option guidance_scale=2)
-    ;;
-  esac
+  fi
 
   (
     if [[ $engine != say ]] && "$VOICE_TTS" "${args[@]}" >/dev/null 2>"$dir/$sid.log"; then

@@ -12,7 +12,7 @@ import sys
 import urllib.request
 
 DEFAULT_API = os.environ.get("TTS_API")
-TTS_MARKERS = ("tts", "breeze", "higgs", "kokoro")
+TTS_MARKERS = ("tts", "zonos", "breeze", "higgs", "kokoro")
 
 
 def base_url(api: str) -> str:
@@ -97,7 +97,7 @@ def main():
     s = sub.add_parser("say", help="synthesize speech to a file")
     s.add_argument("text", nargs="?", help="text to speak (or use --file)")
     s.add_argument("--file", help="read text from this file, or - for stdin")
-    s.add_argument("--model", default="breeze")
+    s.add_argument("--model", default="zonos3-mini")
     s.add_argument("--voice", default="jeff")
     s.add_argument("--format", default="mp3", choices=["mp3", "wav", "opus", "aac", "flac", "pcm"])
     s.add_argument("--option", action="append", default=[], metavar="KEY=VALUE",
