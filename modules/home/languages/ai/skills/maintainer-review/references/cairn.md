@@ -10,7 +10,7 @@ To publish `<file>` (a path inside `WORK`):
    - Publish the PNG with these same steps, so it has an artifact id.
    - Write `WORK/<file stem>-cairn.md`: a copy of the file with each `](fig-<n>.png)` replaced by `](cairn:<id>)`. cairn does not upload local file paths. Publish that copy in place of the original. With no figures, publish the original.
 2. If `WORK/cairn.md` has no line for `<file>`: run `cairn submit <path> --name "<name>"`. Use the names below.
-3. If it has a line: run `cairn edit <id> <path> --base <revision>`. On exit code 6, run it again without `--base`.
+3. If it has a line: run `cairn edit <id> <path> --base <revision>`. On exit code 6, another writer published a newer revision. Never run `edit` without `--base`. Stop publishing, report the artifact id and the conflict in one line, and continue the mode without cairn.
 4. Each command prints JSON with `id` and `revision`. Update the file's line in `WORK/cairn.md`.
 5. Run `cairn view <id>` to get the link.
 
