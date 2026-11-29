@@ -8,7 +8,7 @@
 }:
 
 let
-  version = "2.6.1";
+  version = "2.7.3";
 
   # Datadog does not publish pup in nixpkgs, so we repackage the upstream
   # prebuilt release binaries. macOS builds are signed by Datadog (they
@@ -18,19 +18,19 @@ let
   sources = {
     "aarch64-darwin" = {
       url = "https://github.com/DataDog/pup/releases/download/v${version}/pup_${version}_Darwin_arm64.tar.gz";
-      hash = "sha256-icmRrdSB3XRC/mtYe4L0OdQc5I3jXbk1r5iqGWyIHKs=";
+      hash = "sha256-O91xPO2tX4hUVtSlxVKLEjW9PrLDtHlQhJiBgGdMJa4=";
     };
     "x86_64-darwin" = {
       url = "https://github.com/DataDog/pup/releases/download/v${version}/pup_${version}_Darwin_x86_64.tar.gz";
-      hash = "sha256-CuA9W1ss0fMeQElXdGDCowJV9hNKtkh/MaMqRYvgJYM=";
+      hash = "sha256-x0gqn/8ycSsivfgtiG/71+7G1hqjP/RiQcxAreYmkeg=";
     };
     "aarch64-linux" = {
       url = "https://github.com/DataDog/pup/releases/download/v${version}/pup_${version}_Linux_arm64.tar.gz";
-      hash = "sha256-EvkpRH6oCZJaW3yegrZFwgOpmg4Gsyi0SqRj5CQu9ik=";
+      hash = "sha256-cb919H3dVlPqXAx7gFT1hOF7Gtu6MSbe1k1WflZbP/k=";
     };
     "x86_64-linux" = {
       url = "https://github.com/DataDog/pup/releases/download/v${version}/pup_${version}_Linux_x86_64.tar.gz";
-      hash = "sha256-eEqGIXjLtg6hUirPXkWdsZnn2nY8RpFWQeClSIzbb5w=";
+      hash = "sha256-Er4LtKDhDgIJ/XzgR+PPkzSMWqoVztOAV9Yr2RJQrZQ=";
     };
   };
 in
