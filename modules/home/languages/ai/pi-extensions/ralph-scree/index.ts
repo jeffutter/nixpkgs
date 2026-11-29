@@ -967,7 +967,6 @@ async function doExecute(
 
   // Judge the step by the ticket, not by the worker's prose: scree holds the state that matters.
   const after = await showTicket(pi, cwd, ticketId);
-  state.executedIds.push(ticketId);
   if (!after) {
     await recordHistory(cwd, state, { kind: "execute", ticket: ticketId, outcome: "failed", failure: "exit", summary: `could not read the ticket after the worker; ${summarize(result)}` });
     return false;
@@ -998,6 +997,15 @@ async function doExecute(
     failure = result.ok ? "no-progress" : (result.failure ?? "no-progress");
   }
 
+  // `executedIds` is pickAction's "this ticket needs no more agent work in this run" list, not an
+  // attempt log, so it is only recorded when the step actually settled. Marking a failed execute as
+  // executed blacklisted the ticket for the rest of the run: one worker that died mid-ticket got its
+  // claim released (correct), then the next sweep filtered the still-ready ticket out, and the loop
+  // finished "nothing actionable here" with a ready ticket on the board and its retry budget unused.
+  // A failure now leaves the ticket eligible, and the per-ticket streak cap stops the run loudly
+  // after MAX_CONSECUTIVE_FAILURES attempts instead.
+  if (ok) state.executedIds.push(ticketId);
+
   await recordHistory(cwd, state, {
     kind: "execute",
     ticket: ticketId,
@@ -1025,7 +1033,6 @@ async function doPlan(
   });
 
   const after = await showTicket(pi, cwd, ticketId);
-  state.plannedIds.push(ticketId);
   if (!after) {
     await recordHistory(cwd, state, { kind: "plan", ticket: ticketId, outcome: "failed", failure: "exit", summary: `could not read the ticket after the planner; ${summarize(result)}` });
     return false;
@@ -1035,6 +1042,9 @@ async function doPlan(
   if (after.status === "active") {
     await recoverStaleClaim(pi, cwd, state, ticketId, "the planner exited holding the claim");
   }
+  // Same rule as doExecute: plannedIds is what tells pickAction a ticket's plan is settled, so a
+  // planner that died with nothing written stays eligible for another plan step.
+  if (ok) state.plannedIds.push(ticketId);
   await recordHistory(cwd, state, {
     kind: "plan",
     ticket: ticketId,
