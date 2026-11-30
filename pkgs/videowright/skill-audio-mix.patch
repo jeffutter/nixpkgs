@@ -1,0 +1,100 @@
+--- a/references/audio/styles.md
++++ b/references/audio/styles.md
+@@ -16,6 +16,8 @@
+
+ These are guidelines, not rules. Trust your ear after rendering -- if the mix sounds right at different levels, those levels are right.
+
++For a narrated explainer longer than about five minutes, start lower: 5-8% under speech (about 25 dB below the VO), 30% in long pauses, 60% under a music-only intro. On a 13-minute explainer, a bed at 12% under the narration was too loud for the listener.
++
+ ## SFX level
+
+ Sound effects should punctuate, not compete.
+@@ -51,6 +53,20 @@
+ - **Duck start**: begin the ramp 0.1-0.2s **before** the VO starts speaking. This way the music is already quiet when the first word lands.
+ - **Duck end**: begin the ramp **at** the last VO word's end timestamp. The music rises as the voice fades, creating a smooth handoff.
+
++### Hold the duck through narration
++
++Keep the music down for a whole stretch of narration. Raise it only in pauses of about 1.4 s or more. A music bed that rises in every short break between words or beats distracts listeners.
++
++- Do not duck with `sidechaincompress`. It releases in each gap between words, and the music pumps.
++- Find the swell windows from the VO's real silences, not from STT word timings. STT often stretches the last word of a sentence across the pause after it:
++
++  ```bash
++  ffmpeg -i audio/originals/voiceovers/v1/audio.mp3 -af silencedetect=n=-45dB:d=1.4 -f null - 2>&1 | grep silence_
++  ```
++
++- Drive the music with one `volume` expression (`eval=frame`): the low level, plus the swell level times a window term for each silence. With a ramp of `F` seconds, the term for a silence from `a` to `b` is `clip(min((t-a)/F,(b-t)/F),0,1)`. Join the terms with nested `max()`. Use F = 0.6 s in pauses and about 2 s for the fade from the intro into the first word.
++- Give the music room. Write 2-3 s pauses before and after each chapter or section header in `provider_script.md`, and a 5-6 s lead-in pause so the title card plays over music. The swells then land at the section changes.
++
+ ## Headroom and loudness target
+
+ ### Target: -14 LUFS
+@@ -66,6 +82,16 @@
+
+ The `loudnorm` filter with default LRA (loudness range) handles this well. Do not add additional compression unless the mix sounds uneven after loudnorm.
+
++### Do not limit hard and then add gain
++
++A brickwall limiter followed by a large makeup gain (a limiter at -8 dB, then loudnorm adding 12 dB) squashes the voice and lifts the noise floor. TTS output then sounds hissy. Instead:
++
++1. On the VO, use a gentle chain: `highpass=f=70,deesser=i=0.5:m=0.5:f=0.5,highshelf=f=7500:g=-4,acompressor=threshold=0.125:ratio=3:attack=8:release=120:makeup=1.6`.
++2. On the mix bus, use a light safety limiter (`alimiter=limit=0.6`) and measure with `loudnorm=...:print_format=json`.
++3. For the final pass, apply a fixed `volume=<-14 minus measured I>dB`, then `alimiter=limit=0.84` (about -1.5 dBFS).
++
++A result within 1 LU of the target, such as -14.6 LUFS, is fine. Two-pass `loudnorm` with `linear=true` changes to dynamic mode without an error when the gain would push the true peak over the target. Check the integrated loudness of the output after each render.
++
+ ## Music selection principles
+
+ Match the music to the **segment's energy**, not just the overall video tone.
+@@ -100,3 +126,5 @@
+ 7. **Runs through loudnorm** at -14 LUFS as the final mastering step.
+
+ This pattern produces a polished, professional result. Deviate when the video calls for it, but start here.
++
++For a long narrated explainer, change steps 2-4: hold the music at 5-8% through each stretch of narration, and raise it only in the long pauses around section headers (see [Hold the duck through narration](#hold-the-duck-through-narration)).
+--- a/references/audio/voiceover/providers/local.md
++++ b/references/audio/voiceover/providers/local.md
+@@ -32,3 +32,22 @@
+ - A name is mispronounced: spell it the way it sounds in `provider_script.md`.
+ - You cannot hear audio. Ask the user to judge voice likeness, pacing and pronunciation.
+ - A slow first call or a timeout means the model is loading. Wait and rerun.
++
++## Hiss in some pieces
++
++Each stretch between `[[pause]]` markers is its own TTS call, and some calls come out with broadband noise above 8 kHz. Some pieces then sound hissy while others are clean. The hiss is in the take itself, so mix filters cannot remove it. Re-roll the pieces that score high:
++
++1. Score each piece. Use the median energy above 8 kHz relative to the 150-1000 Hz band, on vowel frames only (loud low band, little 3-6 kHz energy). Take the worst 2 s window of the piece, not the whole-piece median. Some pieces have a hissy first sentence and a clean rest. Clean `breeze` pieces score about -36 dB. Pieces that a listener called hissy scored -30.5 and -29.8 dB.
++2. Synthesize each piece that scores above -33 dB again with other seeds and the same text. The score can change by 10 dB between seeds.
++3. Transcribe each candidate and compare it with the piece text. Keep the cleanest seed that keeps the words.
++4. Join the chosen pieces the way `local-take.mjs` does (0.6 s `apad` between pieces, then `loudnorm=I=-16:TP=-1.5:LRA=11`), and keep a list of the chosen seeds in the voiceover folder.
++5. Before a full re-roll, give the user an A/B clip of one hissy piece and its re-roll. Confirm that the score matches what they hear.
++
++`breeze` outputs 24 kHz audio, so it has nothing above 12 kHz. `zonos3-mini` with `--voice jeff` outputs 44.1 kHz and was about as clean as the best `breeze` seeds. `zonos3-mini-tts` has no built-in voices and needs a reference WAV on the server. Use one model for the whole take, because the timbre changes between models.
++
++## Long takes
++
++- Whole-file STT on a take of ten minutes or more can run out of memory, or drop words without an error. Transcribe in chunks of about 25 s, cut at silence midpoints. Pad each chunk by 0.5 s before and 0.8 s after, and drop words that fall in the padding.
++- STT often stretches a word across the pause after it. `retime.mjs apply` then reports "no natural pause". Before you apply, find each word that spans a real silence (`silencedetect=n=-45dB:d=0.4`), end it at the silence start, and move the next word's start to the silence end.
++- STT often drops the last words of a file. Transcribe the last 2.5 s on its own and append the missing words at their offset.
++- Check the last segment's final advance against the audio length. A stretched last word can push it past the end of the file.
+--- a/references/export.md
++++ b/references/export.md
+@@ -108,6 +108,17 @@
+
+ The output is an H.264-encoded MP4 with `yuv420p` pixel format (widely compatible).
+
++### Sharing copy
++
++The 60 fps render is larger than diagram-style videos need. Make a sharing copy from it without rendering again:
++
++```bash
++ffmpeg -i videos/demo/exports/final.mp4 -vf fps=30 -c:v libx264 -preset slow -crf 30 -tune animation \
++  -pix_fmt yuv420p -c:a aac -b:a 96k -movflags +faststart videos/demo/exports/final_small.mp4
++```
++
++On a 13-minute iso-diagram video this cut the file from 57 MB to 21 MB, with SSIM 0.996 against the original. Check a full-resolution crop of small text before you share it. Commit only the sharing copy, and ignore the rest of `exports/`.
++
+ ## Advances validation
+
+ `render` validates every segment's `advances` array before starting capture:
