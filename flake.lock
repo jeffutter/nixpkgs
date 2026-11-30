@@ -224,20 +224,21 @@
       "inputs": {
         "crane": "crane",
         "flake-utils": "flake-utils_2",
+        "home-manager": "home-manager",
         "nixpkgs": "nixpkgs_2",
         "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1795825178,
-        "narHash": "sha256-t+7l6jRk1+XjCO2J1UG8AYmG2E0lxc1PET/KU12Nu80=",
+        "lastModified": 1796014897,
+        "narHash": "sha256-eDk7/AgqR6DC3qlyGxj+nXYAogBUGTpuNRmr7Y+/zvI=",
         "owner": "jeffutter",
         "repo": "cairn",
-        "rev": "ad14e352e7af94c1fd5796411edf742437116088",
+        "rev": "3968fd80e87571f263ce3f59951113e62ebb3d5e",
         "type": "github"
       },
       "original": {
         "owner": "jeffutter",
-        "ref": "v0.2.1",
+        "ref": "v0.3.0",
         "repo": "cairn",
         "type": "github"
       }
@@ -829,6 +830,7 @@
     "home-manager": {
       "inputs": {
         "nixpkgs": [
+          "cairn",
           "nixpkgs"
         ]
       },
@@ -849,7 +851,6 @@
     "home-manager_2": {
       "inputs": {
         "nixpkgs": [
-          "scree",
           "nixpkgs"
         ]
       },
@@ -868,6 +869,27 @@
       }
     },
     "home-manager_3": {
+      "inputs": {
+        "nixpkgs": [
+          "scree",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1795827905,
+        "narHash": "sha256-Udjs2j0EkvK+qGXKHRIQwXWRgzNBIl4oXSUktuOzbmQ=",
+        "owner": "nix-community",
+        "repo": "home-manager",
+        "rev": "5f5abf5eb8de62d954232f3797b5bf4505656b91",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-community",
+        "repo": "home-manager",
+        "type": "github"
+      }
+    },
+    "home-manager_4": {
       "inputs": {
         "nixpkgs": [
           "zen-browser",
@@ -1371,7 +1393,7 @@
         "fish-plugin-fenv": "fish-plugin-fenv",
         "graphql-document-utils": "graphql-document-utils",
         "herdr": "herdr",
-        "home-manager": "home-manager",
+        "home-manager": "home-manager_2",
         "humanizer": "humanizer",
         "iio-ambient-brightness": "iio-ambient-brightness",
         "kami": "kami",
@@ -1587,7 +1609,7 @@
       "inputs": {
         "crane": "crane_7",
         "flake-utils": "flake-utils_8",
-        "home-manager": "home-manager_2",
+        "home-manager": "home-manager_3",
         "nixpkgs": "nixpkgs_13",
         "rust-overlay": "rust-overlay_9"
       },
@@ -2063,7 +2085,7 @@
     },
     "zen-browser": {
       "inputs": {
-        "home-manager": "home-manager_3",
+        "home-manager": "home-manager_4",
         "nixpkgs": [
           "nixpkgs"
         ]
