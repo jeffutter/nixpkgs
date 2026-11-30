@@ -47,7 +47,7 @@
     };
 
     scree = {
-      url = "github:jeffutter/scree/v0.5.0";
+      url = "github:jeffutter/scree/v0.7.0";
     };
 
     notectl = {

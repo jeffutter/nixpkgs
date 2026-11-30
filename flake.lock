@@ -849,6 +849,27 @@
     "home-manager_2": {
       "inputs": {
         "nixpkgs": [
+          "scree",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1795827905,
+        "narHash": "sha256-Udjs2j0EkvK+qGXKHRIQwXWRgzNBIl4oXSUktuOzbmQ=",
+        "owner": "nix-community",
+        "repo": "home-manager",
+        "rev": "5f5abf5eb8de62d954232f3797b5bf4505656b91",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-community",
+        "repo": "home-manager",
+        "type": "github"
+      }
+    },
+    "home-manager_3": {
+      "inputs": {
+        "nixpkgs": [
           "zen-browser",
           "nixpkgs"
         ]
@@ -1566,20 +1587,21 @@
       "inputs": {
         "crane": "crane_7",
         "flake-utils": "flake-utils_8",
+        "home-manager": "home-manager_2",
         "nixpkgs": "nixpkgs_13",
         "rust-overlay": "rust-overlay_9"
       },
       "locked": {
-        "lastModified": 1795887487,
-        "narHash": "sha256-l9XpOsyHoutuE7ege6c4sbiLEu1VOlvd/eLR7oTDaNM=",
+        "lastModified": 1796009503,
+        "narHash": "sha256-tjqBNuKzByOgEoVQsnfMYVF0OKS9yCcAkz57EvAcM9c=",
         "owner": "jeffutter",
         "repo": "scree",
-        "rev": "60ead0438dfe7bfedc3534b302f3be857020ceb3",
+        "rev": "3f6d3287ab0581facb4f1663e1e7c66b0154e08c",
         "type": "github"
       },
       "original": {
         "owner": "jeffutter",
-        "ref": "v0.5.0",
+        "ref": "v0.7.0",
         "repo": "scree",
         "type": "github"
       }
@@ -2041,7 +2063,7 @@
     },
     "zen-browser": {
       "inputs": {
-        "home-manager": "home-manager_2",
+        "home-manager": "home-manager_3",
         "nixpkgs": [
           "nixpkgs"
         ]
