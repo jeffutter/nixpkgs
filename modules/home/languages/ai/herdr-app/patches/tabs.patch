@@ -1,6 +1,14 @@
 --- a/main.js
 +++ b/main.js
-@@ -74,7 +74,7 @@
+@@ -1,6 +1,6 @@
+ import { View, div, svg, image } from "gpui-kit";
+ import { h_flex, ScrollHandle } from "gpui-base";
+-import { spaces, panes, run, openOverlay, theme, window, shared, layout, settings } from "herdr";
++import { spaces, panes, run, openOverlay, theme, window, shared, setShared, layout, settings } from "herdr";
+ 
+ function find(node, id) {
+   if (node?.id === id) return node;
+@@ -116,7 +116,7 @@
            if (from !== null && from !== i) run("tab.move", { id: shown[from].id, index: space.tabs.findIndex(x => x.id === c.id) + 1 });
            else run("tab.select", { id: c.id });
          })
@@ -9,17 +17,28 @@
          .when(Boolean(program?.icon), el => el.child(program.tint ? svg(program.icon).size(14).text_color(t.muted) : image(program.icon).size(14)))
          .child(div().max_w(170).truncate().child(c.zoomed ? `${name} Z` : name))
          .when(c.status === "working", el => el.child(svg("mods/workspace-chrome/spinner.svg").size(12).flex_none().text_color(t.working).spin(900)))
-@@ -87,7 +87,8 @@
+@@ -129,7 +129,19 @@
        ? Math.max(10, (root.traffic_lights[0] + 64) / settings().zoom - (sidebar?.hidden ? 0 : sidebar?.size?.px ?? 0))
        : 10;
      const panel = find(root, "panel"), body = find(root, "panel-body");
 -    const enabled = shared("workspace.panels") ?? ["files", "changes"];
 +    const enabled = [...new Set([...(shared("workspace.panels") ?? ["files", "changes"]), "cairn", "scree"])];
 +    const boardOn = find(root, "work-area")?.active === "scree-board";
++    // The scree mod publishes the open Decision count; while any wait, the Board button is
++    // tinted and opening the board lands on its Decisions tab.
++    const waiting = shared("scree.openDecisions") > 0;
++    const boardColor = waiting ? t.working : boardOn ? t.foreground : t.muted;
++    const toggleBoard = () => {
++      if (!boardOn && waiting) {
++        setShared("scree.boardView", "decisions");
++        setShared("scree.boardJump", Date.now()); // closes whatever covers the list
++      }
++      run("layout.select", { stack: "work-area", child: boardOn ? "work-body" : "scree-board" });
++    };
      this.syncPanel(space, panel, body, enabled);
      const panelButton = (id, label, icon) => {
        const on = panel && !panel.hidden && body?.active === id;
-@@ -105,11 +106,14 @@
+@@ -147,11 +159,14 @@
        .child(h_flex().id("tab-scroll").flex_1().min_w(0).h_full().items_center().gap(3).overflow_x_scrollbar().track_scroll(this.scroll)
          .on_size_change((_size, cx) => { if (active >= 0) { this.scroll.scroll_to_item(active); cx.notify(); } })
          .children(shown.map(item)))
@@ -32,7 +51,7 @@
 -        .child(button("close-window", w.platform === "windows" ? svg("mods/tabs/win-close.svg").size(16) : svg("mods/pane/close.svg").size(13), () => run("window.close"))));
 +      .when(enabled.includes("cairn"), el => el.child(panelButton("cairn", "Cairn", "mods/cairn/cairn.svg")))
 +      .when(enabled.includes("scree"), el => el.child(panelButton("scree", "Scree", "mods/scree/scree.svg")))
-+      .when(enabled.includes("scree"), el => el.child(h_flex().id("board-scree").h(26).px(8).gap(5).flex_none().items_center().rounded(6).text_size(12).bg(boardOn ? t.selected : t.chrome).text_color(boardOn ? t.foreground : t.muted).hover(s => s.bg(t.hover)).on_mouse_down("left", stop).on_click(() => run("layout.select", { stack: "work-area", child: boardOn ? "work-body" : "scree-board" })).child(svg("mods/scree/scree.svg").size(14)).child("Board")))
++      .when(enabled.includes("scree"), el => el.child(h_flex().id("board-scree").h(26).px(8).gap(5).flex_none().items_center().rounded(6).text_size(12).bg(boardOn ? t.selected : t.chrome).text_color(boardColor).hover(s => s.bg(t.hover)).on_mouse_down("left", stop).on_click(toggleBoard).child(svg("mods/scree/scree.svg").size(14).text_color(boardColor)).child("Board")))
 +      .when(w?.buttons, el => el.child(button("minimize", w.platform === "windows" ? svg("mods/my-tabs/win-min.svg").size(16) : "−", () => run("window.minimize")))
 +        .child(button("maximize", w.platform === "windows" ? svg(`mods/my-tabs/${w.maximized ? "win-restore" : "win-max"}.svg`).size(16) : "□", () => run("window.maximize")))
 +        .child(button("close-window", w.platform === "windows" ? svg("mods/my-tabs/win-close.svg").size(16) : svg("mods/pane/close.svg").size(13), () => run("window.close"))));

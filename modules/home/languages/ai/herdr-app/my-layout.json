@@ -11,6 +11,12 @@
       "content": { "mod": "attention-sound" },
       "edge": "bottom",
       "align": "end"
+    },
+    {
+      "id": "scree-decisions",
+      "content": { "mod": "scree", "props": { "view": "indicator" } },
+      "edge": "top",
+      "align": "center"
     }
   ],
   "children": [
