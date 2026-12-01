@@ -229,16 +229,16 @@
         "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1796014897,
-        "narHash": "sha256-eDk7/AgqR6DC3qlyGxj+nXYAogBUGTpuNRmr7Y+/zvI=",
+        "lastModified": 1796150653,
+        "narHash": "sha256-F2pJuxqgeUbWf5mcmWE+Wws/HRAPNqnrLEKI9bqoEMo=",
         "owner": "jeffutter",
         "repo": "cairn",
-        "rev": "3968fd80e87571f263ce3f59951113e62ebb3d5e",
+        "rev": "fedfe131664b291c383e862a9e7c2fb10d89e580",
         "type": "github"
       },
       "original": {
         "owner": "jeffutter",
-        "ref": "v0.3.0",
+        "ref": "v0.3.1",
         "repo": "cairn",
         "type": "github"
       }
@@ -1614,16 +1614,16 @@
         "rust-overlay": "rust-overlay_9"
       },
       "locked": {
-        "lastModified": 1796009503,
-        "narHash": "sha256-tjqBNuKzByOgEoVQsnfMYVF0OKS9yCcAkz57EvAcM9c=",
+        "lastModified": 1796145753,
+        "narHash": "sha256-yZTMh2dWLJ7DlWYBEVyOhFQYro7D6NBK/4B6BIrpYSg=",
         "owner": "jeffutter",
         "repo": "scree",
-        "rev": "3f6d3287ab0581facb4f1663e1e7c66b0154e08c",
+        "rev": "e7631facacae23c11b1359ac5f2e1bb94db1edff",
         "type": "github"
       },
       "original": {
         "owner": "jeffutter",
-        "ref": "v0.7.0",
+        "ref": "v0.8.0",
         "repo": "scree",
         "type": "github"
       }
