@@ -61,6 +61,7 @@ buildNpmPackage {
     # Sourced in a subshell: it needs substituteInPlace, and changes directory.
     (
       voicePatch=${./skill-local-audio.patch}
+      mixPatch=${./skill-audio-mix.patch}
       voiceTake=${./voice/local-take.mjs}
       tts=${tts-speech-skill}/scripts/tts
       stt=${stt-transcribe-skill}/scripts/stt

@@ -66,6 +66,9 @@ find . \( -name '*.md' -o -path './assets/install/package.json' \) -exec sed -i 
   -e 's/npx videowright/videowright/g' \
   -e 's#npx (tsc|vitest|playwright)#node_modules/.bin/\1#g' {} +
 
+# Mixing, TTS hiss and export notes. Applied last: its context is the text after the edits above.
+patch --fuzz=0 -p1 <"$mixPatch"
+
 # The sample slides show an unrelated `npx apogee` command as on-screen text.
 if grep -rnE 'npx (videowright|tsc|vitest|playwright)|(npm|pnpm) install videowright' .; then
   echo "the skill still installs or downloads tools; update patch-skill.sh" >&2
