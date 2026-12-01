@@ -32,6 +32,14 @@
       spelllang = "en_us";
     };
 
+    # Full multi-line message under the cursor line (rustc errors are long),
+    # a one-line summary at end of line everywhere else.
+    diagnostic.settings = {
+      severity_sort = true;
+      virtual_text.current_line = false;
+      virtual_lines.current_line = true;
+    };
+
     lsp = {
       inlayHints.enable = true;
 
