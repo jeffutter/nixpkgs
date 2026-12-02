@@ -86,7 +86,14 @@
     ];
 
     plugins.rustaceanvim.enable = true;
-    plugins.neotest.adapters.rust.enable = true;
+    plugins.neotest.adapters.rust = {
+      enable = true;
+      # adapter.root caches cargo metadata under the crate dir but returns workspace_root;
+      # filter_dir then misses the cache and runs a blocking Job in a fast event (E5560).
+      package = pkgs.vimPlugins.neotest-rust.overrideAttrs (old: {
+        patches = (old.patches or [ ]) ++ [ ./rust/neotest-rust-cache.patch ];
+      });
+    };
 
     plugins.treesitter.grammarPackages = with pkgs.vimPlugins.nvim-treesitter.builtGrammars; [
       rust

@@ -1,0 +1,15 @@
+--- a/lua/neotest-rust/init.lua	2026-12-02 00:30:30.714370924 -0600
++++ b/lua/neotest-rust/init.lua	2026-12-02 00:30:30.735061301 -0600
+@@ -44,7 +44,11 @@
+         return vim.fs.root(0, "Cargo.toml")
+     end
+ 
+-    return cargo_metadata(cwd).workspace_root
++    local metadata = cargo_metadata(cwd)
++    -- neotest later calls filter_dir with this workspace root, in a fast event
++    -- where the blocking Job:sync() in cargo_metadata fails (E5560). Prime the cache.
++    rawset(cargo_metadata, metadata.workspace_root, metadata)
++    return metadata.workspace_root
+ end
+ 
+ local package_name_by_root = function(package_root)
