@@ -55,7 +55,7 @@
     };
 
     meethook = {
-      url = "github:jeffutter/meethook/v0.5.2";
+      url = "github:jeffutter/meethook/v0.5.3";
     };
 
     herdr = {
