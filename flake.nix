@@ -176,10 +176,6 @@
       flake = false;
     };
 
-    backlog-md = {
-      url = "github:MrLesk/Backlog.md";
-    };
-
     kami = {
       url = "github:tw93/kami";
       flake = false;
