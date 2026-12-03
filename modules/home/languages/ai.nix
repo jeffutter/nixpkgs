@@ -184,6 +184,14 @@ let
   scree = inputs.scree.packages.${pkgs.stdenv.hostPlatform.system}.default;
   scree-skill = inputs.scree.packages.${pkgs.stdenv.hostPlatform.system}.skill;
   scree-herdr-mod = inputs.scree.packages.${pkgs.stdenv.hostPlatform.system}.herdr-mod;
+  # Local edits to upstream skills. --fuzz=0 makes an upstream change to the patched lines fail the build.
+  patchSkill =
+    name: src:
+    pkgs.runCommand "skill-${name}-patched" { } ''
+      cp -r ${src} $out
+      chmod -R u+w $out
+      patch --fuzz=0 -p1 -d $out < ${./ai/skill-patches + "/${name}.patch"}
+    '';
   # Only the HTTP client (notectl-remote) is installed, exposed as `notectl` and pointed at the
   # homelab server. NOTECTL_SERVER can still be overridden in the environment or with --server.
   notectl = pkgs.runCommand "notectl" { nativeBuildInputs = [ pkgs.makeWrapper ]; } ''
@@ -2001,7 +2009,7 @@ in
         visual-recap = "${builderioVisualSkills}/visual-recap";
         voice-dna = ./ai/skills/voice-dna;
         voice-dna-creator = ./ai/skills/voice-dna-creator;
-        worktrunk = "${worktrunkPluginRoot}/skills/worktrunk";
+        worktrunk = patchSkill "worktrunk" "${worktrunkPluginRoot}/skills/worktrunk";
         writing-clearly-and-concisely = "${the-elements-of-style}/skills/writing-clearly-and-concisely";
         wt-switch-create = "${worktrunkPluginRoot}/skills/wt-switch-create";
         yue2-song = "${yue2SongSkill}";

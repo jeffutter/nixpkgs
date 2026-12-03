@@ -1,6 +1,6 @@
 ---
 name: graphql-query-plan-analysis
-description: Work out what Apollo Router does for one federated operation under real variables - which fetches run, how many sequential levels, what each subgraph is asked to resolve, and which @requires pull data from another subgraph. Builds on `graphql-document-utils query plan`. Use when comparing the cost of a query with feature flags on vs off, explaining why a subgraph got slower or busier after a schema or client change, finding what a @requires drags into another subgraph's fetch, or counting fetches per subgraph for an operation.
+description: Show what Apollo Router does for one federated operation under real variables - fetches, sequential levels, per-subgraph work, and what @requires pulls in. Use to compare a query's cost across feature flags or explain a subgraph's new load.
 ---
 
 # GraphQL query plan analysis

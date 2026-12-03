@@ -1,6 +1,6 @@
 ---
 name: pr-preflight
-description: Review a change the way Copilot's PR reviewer and Jeff would, before the PR is opened or after it is updated. Checks the diff, tests, docs, diagrams and PR body for the defects Copilot catches on Jeff's PRs (validator vs runtime drift, round-trip and normalization, generated client code, stale docs, absolutes the code does not keep, security sinks, destructive tooling, off-by-one, null vs missing, test isolation) and the things Jeff asks to change (prior art before bespoke code, things that no longer earn their place, goal metrics, request values in ids, duplicate mechanisms, speculative code, scope creep, stale PR bodies, Mermaid where images belong). Use when asked to "preflight", "review before I open the PR", "what would copilot say", "review this like you were me", or before `gh pr create` in a spawn-work session.
+description: Review a change the way Copilot's PR reviewer and Jeff would - diff, tests, docs and PR body - before a PR opens or after it changes. Use for "preflight", "what would copilot say", "review this like you were me", or before `gh pr create`.
 argument-hint: "[base-branch | PR number | --fix] [extra focus]"
 ---
 

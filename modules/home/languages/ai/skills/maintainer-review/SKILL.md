@@ -1,6 +1,6 @@
 ---
 name: maintainer-review
-description: Review a contribution to a project with many outside contributors (open source or inner source) as its maintainer would. Checks correctness, quality, completeness, untrusted-contributor security, and long-term maintainability - what the change commits the project to, which future decisions it precludes, who will own it. Writes a verdict report in the maintainer's voice, then optionally a contributor-facing review comment. Use when asked to "maintainer review", review an external or community PR, decide whether to accept a contribution, draft a reply to a contributor, or set up a project's maintainer-review context file.
+description: Review an outside contribution as the project's maintainer - correctness, untrusted-contributor security, and what the change commits the project to. Writes a verdict and, optionally, a reply to the contributor. Use for "maintainer review" or a community PR.
 argument-hint: "[review] <PR number | PR URL | branch> [--base <ref>] [--deep | --full] | comment <target> [F1 F4 Q2 ...] [--post] | init [personal]"
 ---
 

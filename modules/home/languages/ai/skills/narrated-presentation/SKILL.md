@@ -1,6 +1,6 @@
 ---
 name: narrated-presentation
-description: Produce a long-form narrated presentation video (10-30 min) on a topic Jeff hands over, end to end - research against primary sources, a high-to-low outline, a script in Jeff's voice, a sung walk-on jingle with part bumpers and an outro cut from it, per-scene voice styles, beat-synced title cards, animated SVG scenes timed to the narration, music beds, captions and a checked MP4, with every source kept so it can be recomposed. Use when Jeff asks for a tutorial, explainer, talk or presentation video with music and animation, or to rework one made this way. For a short walkthrough without music or custom animation, use narrated-video alone.
+description: Make a 10-30 minute narrated presentation video - research, a script in Jeff's voice, a jingle, music, animated SVG scenes and captions. Use for a tutorial, explainer or talk video with music and animation. For a short plain walkthrough, use narrated-video.
 ---
 
 Use this skill when Jeff gives a topic, scope or source material and wants a produced presentation video. The end state is one checked MP4 with soft captions, the sources ready to commit (not the media), and a report of what to judge by ear.
