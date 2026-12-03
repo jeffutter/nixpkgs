@@ -33,7 +33,15 @@ let
     map
       (name: {
         inherit name;
-        value = "${pup.skills}/skills/${name}";
+        value =
+          if name == "dd-pup" then
+            pkgs.runCommand "dd-pup-work" { } ''
+              cp -r ${pup.skills}/skills/dd-pup $out
+              chmod -R u+w $out
+              cat ${./pup-dlp.md} >> $out/SKILL.md
+            ''
+          else
+            "${pup.skills}/skills/${name}";
       })
       (
         builtins.filter (name: builtins.elem name pupSkillsKeep) (

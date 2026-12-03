@@ -71,6 +71,9 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     export CLAUDE_CONFIG_DIR="$out"
     ${lib.getExe finalAttrs.finalPackage} --no-agent skills install claude --type skill --yes
     ${lib.getExe finalAttrs.finalPackage} --no-agent skills install claude --type agent --yes
+    substituteInPlace "$out/skills/dd-pup/SKILL.md" --replace-fail \
+      'description: Datadog CLI (pup). OAuth2 auth with token refresh.' \
+      'description: Query and change Datadog with the pup CLI - metrics, logs, traces and APM, monitors, dashboards, notebooks, incidents, SLOs, and widget snapshots to PNG. Use for Datadog data, a Datadog URL, service latency, CPU or error rates, or when the user names pup.'
     cat ${./gotchas.md} >> "$out/skills/dd-pup/SKILL.md"
   '';
 
