@@ -11,7 +11,6 @@
     enable = true;
     completions = {
       docker = builtins.readFile "${pkgs.docker}/share/fish/vendor_completions.d/docker.fish";
-      backlog = builtins.readFile "${inputs.backlog-md}/completions/backlog.fish";
     };
     shellAbbrs = {
       "gcan!" = "git commit -v -a --no-edit --amend";
