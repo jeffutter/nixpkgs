@@ -11,24 +11,6 @@ let
   agent-slack = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.agent-slack;
   pi-acp = pkgs.callPackage ../../../pkgs/pi-acp { };
   claude-agent-acp = pkgs.callPackage ../../../pkgs/claude-agent-acp { };
-  backlog-md-upstream = inputs.backlog-md.packages.${pkgs.stdenv.hostPlatform.system}.default;
-  backlog-md =
-    # The upstream flake overlays `bun` on x86_64-linux with a prebuilt
-    # "baseline" (SSE4.2) release to support older CPUs without AVX2. That
-    # baseline build's `bun build --compile` output is corrupt: the
-    # resulting binary segfaults inside glibc's dynamic linker (dl_main)
-    # before any of backlog's code runs, regardless of buildPhase. Our
-    # CPUs have AVX2, so build with nixpkgs' regular bun instead. This only
-    # affects x86_64-linux; elsewhere use the pristine upstream package so we
-    # don't churn the derivation hash for no reason.
-    if pkgs.stdenv.hostPlatform.system == "x86_64-linux" then
-      backlog-md-upstream.overrideAttrs (old: {
-        nativeBuildInputs = map (
-          drv: if (drv.pname or null) == "bun" then pkgs.bun else drv
-        ) old.nativeBuildInputs;
-      })
-    else
-      backlog-md-upstream;
   stop-slop = inputs.stop-slop;
   humanizer = inputs.humanizer;
   kami = inputs.kami;
@@ -668,16 +650,6 @@ let
     ];
     text = builtins.readFile ./ai/hooks/vale-lint.sh;
   };
-  backlogUnblocked = pkgs.writeShellApplication {
-    name = "backlog-unblocked";
-    runtimeInputs = [
-      pkgs.yq-go
-      pkgs.jq
-      pkgs.gawk
-      pkgs.coreutils
-    ];
-    text = builtins.readFile ./ai/pi-extensions/ralph/unblocked-todo.sh;
-  };
   claudeStatusline = pkgs.writeShellApplication {
     name = "claude-statusline";
     runtimeInputs = [
@@ -982,8 +954,6 @@ in
       [
         agent-browser
         agent-native
-        backlog-md
-        backlogUnblocked
         talusClaude
         videowright
         # The videowright skill runs ffmpeg and ffprobe itself to build audio.
@@ -1163,25 +1133,6 @@ in
     home.file.".pi/agent/extensions/moshi-hooks.ts".source =
       "${moshi-hook.passthru.agentConfigs}/pi-extension.ts";
 
-    # Ralph: autonomous backlog-churning loop (`/ralph`). Originally authored inside
-    # gql-fiddle's own .pi/extensions/ralph, promoted here so it loads for every
-    # project instead of just that one -- source lives at ./ai/pi-extensions/ralph
-    # and is edited in place in this repo going forward. Its session state
-    # (state.json, history.jsonl) is written to ~/.pi/agent/ralph/<project>, not
-    # anywhere under this store path, so this symlink being read-only is fine.
-    home.file.".pi/agent/extensions/ralph/index.ts".source = ./ai/pi-extensions/ralph/index.ts;
-
-    # unblocked-todo.sh: finds backlog.md tasks whose dependencies are all Done, used by
-    # ralph's choose/promote steps (see UNBLOCKED_TODO_SCRIPT in index.ts). Deployed next to
-    # the extension rather than living inside each project's own backlog/ directory, since
-    # ralph now loads globally; the script cds into the target project's backlog/ itself
-    # rather than locating it via its own path.
-    home.file.".pi/agent/extensions/ralph/unblocked-todo.sh" = {
-      source = ./ai/pi-extensions/ralph/unblocked-todo.sh;
-      executable = true;
-    };
-
-    home.file.".claude/workflows/ralph-backlog-loop.js".source = ./ai/workflows/ralph-backlog-loop.js;
     home.file.".claude/workflows/ralph-scree-loop.js".source = ./ai/workflows/ralph-scree-loop.js;
     # talus-loop: the Claude Code port of the pi talus extension below. One `claude` session per
     # ticket worktree, each running ralph-scree-loop; commands live in talusClaude.
@@ -1324,34 +1275,6 @@ in
         context7 = {
           url = "https://mcp.context7.com/mcp";
           protocolVersion = "auto";
-        };
-        backlog = {
-          command = "backlog";
-          args = [
-            "mcp"
-            "start"
-          ];
-          directTools = [
-            "get_backlog_instructions"
-            "task_create"
-            "task_list"
-            "task_search"
-            "task_edit"
-            "task_view"
-            "task_archive"
-            "task_complete"
-            "definition_of_done_defaults_get"
-            "definition_of_done_defaults_upsert"
-            "document_list"
-            "document_view"
-            "document_create"
-            "document_update"
-            "document_search"
-            "get_backlog_workflow_overview"
-            "get_task_creation_guide"
-            "get_task_execution_guide"
-            "get_task_finalization_guide"
-          ];
         };
       }
       // lib.optionalAttrs config.jeff.enableZvecGrep {
@@ -1961,11 +1884,8 @@ in
         agent-browser = "${agent-browser}/share/agent-browser/skills/agent-browser";
         agent-slack = "${agent-slack}/share/skills/agent-slack/agent-slack";
         ast-grep = "${ast-grep-skill}/ast-grep/skills/ast-grep";
-        backlog-execute = ./ai/skills/backlog-execute;
-        backlog-planner = ./ai/skills/backlog-planner;
         scree-execute = ./ai/skills/scree-execute;
         scree-planner = ./ai/skills/scree-planner;
-        setup-backlog-tracker = ./ai/skills/setup-backlog-tracker;
         brainstorming = ./ai/skills/brainstorming;
         cairn = "${cairn-skill}";
         scree = "${scree-skill}";
