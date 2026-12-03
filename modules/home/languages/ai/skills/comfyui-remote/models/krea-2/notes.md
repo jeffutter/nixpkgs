@@ -1,13 +1,8 @@
----
-name: comfy-krea-2
-description: Generate images with Krea-2-Turbo (Q6_K GGUF, 4 steps) on the GPU host's ComfyUI. Use for fast drafts and variations when the user names Krea or Krea-2. Load the comfyui skill first.
----
-
-Use this skill for Krea-2-Turbo text-to-image. Read the `comfyui-remote` skill first for the CLI, the steps, and how to adapt a workflow.
+# Krea-2-Turbo (Q6_K GGUF, 4 steps): text-to-image
 
 Fixed values:
-- Template: `@skills@/comfy-krea-2/workflow.json`. Defaults: 1024x1024, 4 steps, CFG 1, `euler`, `simple`, shift 3. These match the user's saved workflow `Comfy (Krea).json`.
-- Run: `comfy gen @skills@/comfy-krea-2/workflow.json --prompt "..." --seed 1 --out x.png`.
+- Template: `@skills@/comfyui-remote/models/krea-2/workflow.json`. Defaults: 1024x1024, 4 steps, CFG 1, `euler`, `simple`, shift 3. These match the user's saved workflow `Comfy (Krea).json`.
+- Run: `comfy gen @skills@/comfyui-remote/models/krea-2/workflow.json --prompt "..." --seed 1 --out x.png`.
 - A 1 MP image takes about 20s including the model switch.
 - Text encoder: Qwen3-VL 4B (CLIP type `krea2`). VAE: `qwen_image_vae.safetensors`.
 - The GGUF loader for this model is the RealRebelAI fork of ComfyUI-GGUF, which the user accepted on trust grounds. Do not reinstall or replace it.
@@ -19,4 +14,4 @@ Prompting:
 - Write natural-language sentences describing the finished picture: subject, action, setting, light, framing, medium. One to three short paragraphs.
 - Keep text in the image short and quoted. Check the spelling in the PNG.
 - Not tested for long prompts or for how it differs in style from the other models. Compare with the same seed on the other models before claiming a strength.
-- LoRAs for this model live in `loras/krea2-turbo/` (see `comfy models`). Node `20`, see the `comfyui-remote` skill. Ask the user before choosing one.
+- LoRAs for this model live in `loras/krea2-turbo/` (see `comfy models`). Node `20`, see "Adapting the workflow" in SKILL.md. Ask the user before choosing one.

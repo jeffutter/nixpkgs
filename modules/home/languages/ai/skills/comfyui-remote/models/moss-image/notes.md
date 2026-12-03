@@ -1,13 +1,8 @@
----
-name: comfy-moss-image
-description: Generate images with MOSS-Image SFT (5B, NVFP4) on the GPU host's ComfyUI. Use for long detailed prompts, accurate English or Chinese text in the image, posters, signs, or layouts, or when the user names MOSS. Load the comfyui skill first.
----
-
-Use this skill for MOSS-Image SFT text-to-image. Read the `comfyui-remote` skill first for the CLI, the steps, and how to adapt a workflow.
+# MOSS-Image SFT (5B, NVFP4): text-to-image
 
 Fixed values:
-- Template: `@skills@/comfy-moss-image/workflow.json`. Defaults: 1024x1024, 25 steps, CFG 2.5, `er_sde`, `simple`.
-- Run: `comfy gen @skills@/comfy-moss-image/workflow.json --prompt "..." --seed 1 --out x.png`.
+- Template: `@skills@/comfyui-remote/models/moss-image/workflow.json`. Defaults: 1024x1024, 25 steps, CFG 2.5, `er_sde`, `simple`.
+- Run: `comfy gen @skills@/comfyui-remote/models/moss-image/workflow.json --prompt "..." --seed 1 --out x.png`.
 - A 1 MP image at the default 25 steps takes about 24s once loaded, about 28s after a model switch. An identical repeat (same seed, prompt and settings) returns instantly from ComfyUI's cache, so change the seed when timing.
 - Resolution: 1, 1.5 or 2 megapixels. Width and height must be multiples of 16. The model extrapolates from 0.25 MP to 4 MP.
 - It does use the negative prompt (CFG 2.5). The default is `nsfw, worst quality, bad anatomy, watermark, jpeg artifact`. Add to it, do not replace it.
@@ -28,5 +23,5 @@ Options:
 - Closer to the official quality: `--steps 50 --cfg 3 --sampler euler`.
 - Short prompt and a flat result: raise `--cfg` to 3-6.
 - Skip-layer guidance (node `15`, layer 22), off by default. Turn it on with `--set '7.inputs.model=["15",0]'`. It adds detail and can overblow anime styles. Layers 24 and 26 also work: `--set 15.inputs.single_layers=24`.
-- LoRA: node `20`, see the `comfyui-remote` skill. MOSS-Image Base is the checkpoint made for community LoRAs. This install has only the SFT file.
+- LoRA: node `20`, see "Adapting the workflow" in SKILL.md. MOSS-Image Base is the checkpoint made for community LoRAs. This install has only the SFT file.
 - The model's native seeds do not reproduce the OpenMOSS pipeline's images, only this ComfyUI's own.

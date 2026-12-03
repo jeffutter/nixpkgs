@@ -21,20 +21,4 @@ linkFarm "hermes-skills" [
     name = "comfyui-remote";
     path = "${comfyui-skills}/comfyui-remote";
   }
-  {
-    name = "comfy-moss-image";
-    path = "${comfyui-skills}/comfy-moss-image";
-  }
-  {
-    name = "comfy-z-image";
-    path = "${comfyui-skills}/comfy-z-image";
-  }
-  {
-    name = "comfy-krea-2";
-    path = "${comfyui-skills}/comfy-krea-2";
-  }
-  {
-    name = "comfy-flux2-klein";
-    path = "${comfyui-skills}/comfy-flux2-klein";
-  }
 ]

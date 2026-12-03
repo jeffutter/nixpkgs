@@ -13,7 +13,7 @@ Fixed values:
 - Web UI: `$LORA_UI`, password from `fizgig password`.
 - Tools (`fizgig tool X.py`, docs at the top of each file): `face_prep.py` (face crops), `sam_masks.py` (person masks), `sam_people.py` (one mask per person in a picture), `fizgig_run.py` (start a run, from an earlier run or a model preset), `arcface_score.py` (likeness score).
 - Model: MOSS-Image Base, Standard preset, rank 32, Muon. Measured: 2.65 s/step at 1 MP on 26 images; 3.6 s/step at 1.5 MP on 47 images (40 epochs, 1880 steps, 1 h 50 min). Measure before you estimate: a guess of 8 s/step was 3x too high.
-- Render with the `comfyui-remote` and `comfy-moss-image` skills. ComfyUI runs MOSS-Image SFT NVFP4; Fizgig trains on Base. The LoRA transfers, strength 1.0.
+- Render with the `comfyui-remote` skill and its MOSS-Image model notes. ComfyUI runs MOSS-Image SFT NVFP4; Fizgig trains on Base. The LoRA transfers, strength 1.0.
 - ComfyUI workflows (Workflows sidebar, key `w`): "MOSS-Image + Character LoRA" and "... + Face Detail". In each, set the LoRA in `LoraLoaderModelOnly` and start the prompt with the trigger word. The face-detail one upscales 2x, repaints only the face at denoise 0.4, and takes about 140 s.
 
 Steps:

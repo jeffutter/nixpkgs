@@ -17,16 +17,17 @@
 # llama-swap's /upstream/comfyui itself, and exits if it is unset; `--host`
 # overrides it.
 #
-# The SKILL.md files refer to the tool and templates as @skills@/<skill>/..., filled
+# One skill: SKILL.md plus models/<model>/notes.md and its workflow templates, so the
+# skill listing carries one description instead of five.
+#
+# The markdown files refer to the tool and templates as @skills@/<skill>/..., filled
 # in with this derivation's own store path, so the sources name no agent's skill
 # directory and the same build works for every consumer (Claude Code, Pi, Hermes).
 runCommand "comfyui-skills" { nativeBuildInputs = [ makeWrapper ]; } ''
   mkdir $out
-  for s in comfyui-remote comfy-moss-image comfy-z-image comfy-krea-2 comfy-flux2-klein; do
-    cp -r ${../../modules/home/languages/ai/skills}/$s $out/$s
-  done
+  cp -r ${../../modules/home/languages/ai/skills}/comfyui-remote $out/comfyui-remote
   chmod -R u+w $out
-  for s in $out/*/SKILL.md; do
+  for s in $out/comfyui-remote/SKILL.md $out/comfyui-remote/models/*/notes.md; do
     substituteInPlace $s --replace-fail '@skills@/' "$out/"
   done
   makeWrapper ${python3}/bin/python3 $out/comfyui-remote/scripts/comfy \

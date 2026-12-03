@@ -2013,10 +2013,6 @@ in
         narrated-video = "${narratedVideoSkill}";
         narrated-presentation = "${narratedPresentationSkill}";
         comfyui-remote = "${comfyuiSkills}/comfyui-remote";
-        comfy-moss-image = "${comfyuiSkills}/comfy-moss-image";
-        comfy-z-image = "${comfyuiSkills}/comfy-z-image";
-        comfy-krea-2 = "${comfyuiSkills}/comfy-krea-2";
-        comfy-flux2-klein = "${comfyuiSkills}/comfy-flux2-klein";
       }
       // lib.optionalAttrs config.jeff.enableZvecGrep {
         zg = ./ai/skills/zg;
