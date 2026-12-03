@@ -22,7 +22,7 @@
        : 10;
      const panel = find(root, "panel"), body = find(root, "panel-body");
 -    const enabled = shared("workspace.panels") ?? ["files", "changes"];
-+    const enabled = [...new Set([...(shared("workspace.panels") ?? ["files", "changes"]), "cairn", "scree"])];
++    const enabled = [...new Set([...(shared("workspace.panels") ?? ["files", "changes"]), "cairn", "scree", "automations"])];
 +    const boardOn = find(root, "work-area")?.active === "scree-board";
 +    // The scree mod publishes the open Decision count; while any wait, the Board button is
 +    // tinted and opening the board lands on its Decisions tab.
@@ -38,7 +38,7 @@
      this.syncPanel(space, panel, body, enabled);
      const panelButton = (id, label, icon) => {
        const on = panel && !panel.hidden && body?.active === id;
-@@ -147,11 +159,14 @@
+@@ -147,11 +159,15 @@
        .child(h_flex().id("tab-scroll").flex_1().min_w(0).h_full().items_center().gap(3).overflow_x_scrollbar().track_scroll(this.scroll)
          .on_size_change((_size, cx) => { if (active >= 0) { this.scroll.scroll_to_item(active); cx.notify(); } })
          .children(shown.map(item)))
@@ -51,6 +51,7 @@
 -        .child(button("close-window", w.platform === "windows" ? svg("mods/tabs/win-close.svg").size(16) : svg("mods/pane/close.svg").size(13), () => run("window.close"))));
 +      .when(enabled.includes("cairn"), el => el.child(panelButton("cairn", "Cairn", "mods/cairn/cairn.svg")))
 +      .when(enabled.includes("scree"), el => el.child(panelButton("scree", "Scree", "mods/scree/scree.svg")))
++      .when(enabled.includes("automations"), el => el.child(panelButton("automations", "Automations", "mods/automations/automations.svg")))
 +      .when(enabled.includes("scree"), el => el.child(h_flex().id("board-scree").h(26).px(8).gap(5).flex_none().items_center().rounded(6).text_size(12).bg(boardOn ? t.selected : t.chrome).text_color(boardColor).hover(s => s.bg(t.hover)).on_mouse_down("left", stop).on_click(toggleBoard).child(svg("mods/scree/scree.svg").size(14).text_color(boardColor)).child("Board")))
 +      .when(w?.buttons, el => el.child(button("minimize", w.platform === "windows" ? svg("mods/my-tabs/win-min.svg").size(16) : "−", () => run("window.minimize")))
 +        .child(button("maximize", w.platform === "windows" ? svg(`mods/my-tabs/${w.maximized ? "win-restore" : "win-max"}.svg`).size(16) : "□", () => run("window.maximize")))

@@ -195,6 +195,52 @@ let
   herdr = inputs.herdr.packages.${pkgs.stdenv.hostPlatform.system}.default;
   herdr-core = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.herdr-core;
   herdr-app = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.herdr-app;
+  # herdr-automations runs as the login service below instead of `herdr-automations service
+  # install`, so the panel's Start button restarts that service rather than writing a second one.
+  herdrAutomationsLaunchdLabel = "org.nix-community.home.herdr-automations";
+  herdr-automations = pkgs.callPackage ../../../pkgs/herdr-automations {
+    serviceStart =
+      if pkgs.stdenv.isDarwin then
+        [
+          "/bin/sh"
+          "-c"
+          ''/bin/launchctl kickstart "gui/$(/usr/bin/id -u)/${herdrAutomationsLaunchdLabel}"''
+        ]
+      else
+        [
+          "${pkgs.systemd}/bin/systemctl"
+          "--user"
+          "restart"
+          "herdr-automations.service"
+        ];
+  };
+  # The paths `herdr plugin config-dir dnzzl.automations` and the CLI's own fallback resolve to,
+  # so the service, a shell and the herdr-app panel all read the same automations.yaml.
+  herdrAutomationsConfigDir = "${config.home.homeDirectory}/.config/herdr/plugins/config/dnzzl.automations";
+  herdrAutomationsStateDir = "${config.home.homeDirectory}/.local/state/herdr/plugins/dnzzl.automations";
+  # A login service starts with a bare PATH; runs need hc, git and the agents (claude, pi, ...).
+  herdrAutomationsPath = lib.concatStringsSep ":" (
+    [
+      "${config.home.homeDirectory}/.local/bin"
+      "${config.home.profileDirectory}/bin"
+      "/etc/profiles/per-user/${config.home.username}/bin"
+      "/run/current-system/sw/bin"
+      "/nix/var/nix/profiles/default/bin"
+    ]
+    ++ lib.optional pkgs.stdenv.isDarwin "/opt/homebrew/bin"
+    ++ [
+      "/usr/local/bin"
+      "/usr/bin"
+      "/bin"
+      "/usr/sbin"
+      "/sbin"
+    ]
+  );
+  herdrAutomationsEnv = {
+    PATH = herdrAutomationsPath;
+    HERDR_PLUGIN_CONFIG_DIR = herdrAutomationsConfigDir;
+    HERDR_PLUGIN_STATE_DIR = herdrAutomationsStateDir;
+  };
   herdrConfig = {
     onboarding = false;
     theme = {
@@ -467,6 +513,9 @@ let
         ''
       }${herdr-app}/bin/herdr-app check "$out/my-${name}"
     '') (builtins.attrNames herdrAppCloneFileNames)}
+    # herdr-automations' panel is patched in its package; check it against this herdr-app too.
+    cp -r --no-preserve=mode ${herdr-automations}/share/herdr-app/mods/automations "$TMPDIR/automations"
+    ${herdr-app}/bin/herdr-app check "$TMPDIR/automations"
   '';
   herdrAppCloneFiles = lib.concatMapAttrs (
     name: extra:
@@ -939,6 +988,7 @@ in
         herdr
         herdr-app
         herdr-core
+        herdr-automations
         moshi-hook
         pi
         pi-acp
@@ -994,6 +1044,11 @@ in
           recursive = true;
           force = true;
         };
+        "herdr-app/mods/automations" = {
+          source = "${herdr-automations}/share/herdr-app/mods/automations";
+          recursive = true;
+          force = true;
+        };
 
         # force: replaces the files `herdr-app do layout.clone` first wrote.
         "herdr-app/layouts/my-layout.json" = {
@@ -1014,7 +1069,7 @@ in
 
     # herdr-app does not draw an svg that is a symlink into the store; the built-in mods ship real files.
     home.activation.herdrAppModIcons = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
-      for mod in cairn scree; do
+      for mod in cairn scree automations; do
         for icon in "${config.xdg.configHome}/herdr-app/mods/$mod"/*.svg; do
           [ -L "$icon" ] || continue
           run cp --remove-destination --no-preserve=mode "$(readlink -f "$icon")" "$icon"
@@ -1035,6 +1090,46 @@ in
       run cp "$tmp" "$settings"
       rm -f "$tmp"
     '';
+
+    # The herdr-app panel and agents edit automations.yaml, so it is seeded once, not linked.
+    # Without `backend: hc` runs would start in the herdr TUI server instead of the app.
+    home.activation.herdrAutomationsConfig = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+      file=${lib.escapeShellArg "${herdrAutomationsConfigDir}/automations.yaml"}
+      if [ ! -e "$file" ]; then
+        run mkdir -p "$(dirname "$file")"
+        run sh -c 'printf "backend: hc\nautomations: []\n" > "$1"' _ "$file"
+      fi
+    '';
+
+    # The scheduler. `daemon --standby` is what `herdr-automations service install` runs: it
+    # waits out another scheduler's lock instead of exiting, so KeepAlive does not respawn it.
+    launchd.agents.herdr-automations = lib.mkIf pkgs.stdenv.isDarwin {
+      enable = true;
+      config = {
+        Label = herdrAutomationsLaunchdLabel;
+        ProgramArguments = [
+          "${herdr-automations}/bin/herdr-automations"
+          "daemon"
+          "--standby"
+        ];
+        EnvironmentVariables = herdrAutomationsEnv;
+        RunAtLoad = true;
+        KeepAlive = true;
+        StandardOutPath = "${config.home.homeDirectory}/Library/Logs/herdr-automations.log";
+        StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/herdr-automations.log";
+      };
+    };
+
+    systemd.user.services.herdr-automations = lib.mkIf pkgs.stdenv.isLinux {
+      Unit.Description = "herdr-automations scheduler";
+      Service = {
+        ExecStart = "${herdr-automations}/bin/herdr-automations daemon --standby";
+        Environment = lib.mapAttrsToList (name: value: "${name}=${value}") herdrAutomationsEnv;
+        Restart = "always";
+        RestartSec = 10;
+      };
+      Install.WantedBy = [ "default.target" ];
+    };
 
     # `herdr integration install pi`/`claude` would normally drop these files
     # itself and (for claude) rewrite settings.json to add the SessionStart
@@ -1887,6 +1982,7 @@ in
         graphql-schema-html = ./ai/skills/graphql-schema-html;
         herdr = "${herdr-skill}";
         herdr-core = "${herdr-core}/share/skills/herdr-core/herdr-core";
+        herdr-automations = "${herdr-automations}/share/skills/herdr-automations";
         humanizer = "${humanizer}";
         hunk-review = "${pkgs.hunk}/skills/hunk-review";
         kami = "${kami}/skills/kami";

@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+FLAKE_DIR="${HOME}/.config/home-manager"
+PKG="${FLAKE_DIR}/pkgs/herdr-automations/default.nix"
+REPO="DnzzL/herdr-automations"
+
+# Pass --force to refill the hashes for the current version.
+FORCE="${1:-}"
+
+echo "Fetching latest herdr-automations release..."
+LATEST=$(gh release view --repo "$REPO" --json tagName --jq '.tagName')
+LATEST="${LATEST#v}"
+
+if [[ -z "$LATEST" || "$LATEST" == "null" ]]; then
+  echo "error: failed to fetch latest release from GitHub" >&2
+  exit 1
+fi
+
+CURRENT=$(grep 'version = ' "$PKG" | head -1 | sed 's/.*"\(.*\)".*/\1/')
+
+echo "Current: $CURRENT  Latest: $LATEST"
+
+if [[ "$LATEST" == "$CURRENT" && "$FORCE" != "--force" ]]; then
+  echo "Already at latest version, nothing to do."
+  exit 0
+fi
+
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/herdr-automations.XXXXXX")"
+trap 'rm -rf "$WORK"' EXIT
+
+perl -pi -e "s|version = \"[^\"]+\"|version = \"${LATEST}\"|" "$PKG"
+
+# Hashes are never printed: DLP tooling flags SRI/sha strings in command output.
+nix flake prefetch --json "github:${REPO}/v${LATEST}" >"$WORK/prefetch.json"
+SRC_HASH="$(jq -r .hash "$WORK/prefetch.json")"
+HASH="$SRC_HASH" perl -0777 -pi -e 's/(\n    hash = )[^;]+;/$1"$ENV{HASH}";/' "$PKG"
+
+# The vendor hash is only known after Go downloads the modules: build with a fake hash
+# and read the real one from the mismatch error.
+perl -pi -e 's|vendorHash = [^;]+;|vendorHash = lib.fakeHash;|' "$PKG"
+if nix build "${FLAKE_DIR}#herdr-automations" --no-link >"$WORK/build.log" 2>&1; then
+  echo "error: build passed with a fake vendorHash" >&2
+  exit 1
+fi
+VENDOR_HASH="$(sed -n 's/^ *got: *\(sha256-[^ ]*\).*/\1/p' "$WORK/build.log" | head -1)"
+if [[ -z "$VENDOR_HASH" ]]; then
+  sed -E 's/[A-Za-z0-9+/=_-]{40,}/<HASH>/g' "$WORK/build.log" | tail -20 >&2
+  echo "error: no vendorHash in the build log" >&2
+  exit 1
+fi
+HASH="$VENDOR_HASH" perl -pi -e 's|vendorHash = lib.fakeHash;|vendorHash = "$ENV{HASH}";|' "$PKG"
+
+echo "Building herdr-automations ${LATEST}..."
+nix build "${FLAKE_DIR}#herdr-automations" --no-link >"$WORK/build.log" 2>&1 || {
+  sed -E 's/[A-Za-z0-9+/=_-]{40,}/<HASH>/g' "$WORK/build.log" | tail -40 >&2
+  exit 1
+}
+
+echo "Updated herdr-automations: $CURRENT -> $LATEST"

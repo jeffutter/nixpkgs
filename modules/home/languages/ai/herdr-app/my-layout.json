@@ -175,6 +175,13 @@
                               "view": "panel"
                             }
                           }
+                        },
+                        {
+                          "id": "automations",
+                          "type": "block",
+                          "content": {
+                            "mod": "automations"
+                          }
                         }
                       ],
                       "active": "files"

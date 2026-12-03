@@ -17,6 +17,7 @@ bin/update-datadog-pup
 bin/update-ldcli
 bin/update-moshi-hook
 bin/update-herdr
+bin/update-herdr-automations
 bin/update-atlassian-axi
 bin/update-windmill-cli
 bin/update-osewa

@@ -414,6 +414,7 @@
         datadog-pup = (pkgsFor system).callPackage ./pkgs/datadog-pup { };
         moshi-hook = (pkgsFor system).callPackage ./pkgs/moshi-hook { };
         osewa = (pkgsFor system).callPackage ./pkgs/osewa { };
+        herdr-automations = (pkgsFor system).callPackage ./pkgs/herdr-automations { };
         zvec-grep = (pkgsFor system).callPackage ./pkgs/zvec-grep { };
         windmill-cli = (pkgsFor system).callPackage ./pkgs/windmill-cli { };
         yue2-song-skill = (pkgsFor system).callPackage ./pkgs/yue2-song-skill { };
