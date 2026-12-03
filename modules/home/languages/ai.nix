@@ -1687,7 +1687,7 @@ in
         };
         theme = "dark";
         enabledPlugins = {
-          "context7@claude-plugins-official" = true;
+          "context7@claude-plugins-official" = false;
           "rust-analyzer-lsp@claude-plugins-official" = true;
         };
         disabledMcpjsonServers = [ "context7:context7" ];
