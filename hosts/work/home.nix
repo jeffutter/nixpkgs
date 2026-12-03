@@ -140,6 +140,12 @@ in
 
   programs.claude-code.settings.model = "opus";
 
+  # agent-browser's Chrome exits 21 under this sandbox, and td is not on PATH here.
+  programs.claude-code.settings.skillOverrides = {
+    agent-browser = "off";
+    todoist-cli = "off";
+  };
+
   programs.claude-code.skills = {
     # Each npm tarball ships its own SKILL.md, versioned with the binary.
     confluence-axi = "${confluence-axi}/lib/node_modules/confluence-axi/skills/confluence-axi";
