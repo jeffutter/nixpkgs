@@ -38,6 +38,7 @@
       8080
       1234
       1235
+      3456 # even-terminal
     ];
     allowedUDPPortRanges = [
     ];

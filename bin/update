@@ -24,3 +24,4 @@ bin/update-osewa
 bin/update-zvec-grep
 bin/update-agent-native
 bin/update-videowright
+bin/update-even-terminal

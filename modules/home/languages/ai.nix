@@ -11,6 +11,7 @@ let
   agent-slack = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.agent-slack;
   pi-acp = pkgs.callPackage ../../../pkgs/pi-acp { };
   claude-agent-acp = pkgs.callPackage ../../../pkgs/claude-agent-acp { };
+  even-terminal = pkgs.callPackage ../../../pkgs/even-terminal { };
   stop-slop = inputs.stop-slop;
   humanizer = inputs.humanizer;
   kami = inputs.kami;
@@ -39,6 +40,14 @@ let
     xhigh = "xhigh";
     max = null;
   };
+  inklingPiLevels = [
+    "minimal"
+    "low"
+    "medium"
+    "high"
+    "xhigh"
+    "max"
+  ];
   ast-grep-skill = inputs.ast-grep-skill;
   matt-pocock-skills = inputs.matt-pocock-skills;
   excalidraw-diagram-skill = inputs.excalidraw-diagram-skill;
@@ -960,6 +969,7 @@ in
         ffmpeg
         cairn
         claude-agent-acp
+        even-terminal
         claude-tail
         scree
         notectl
@@ -1326,7 +1336,8 @@ in
         "orchestrator"
         "planning"
         "research"
-      ];
+      ]
+      ++ map (l: "inkling-pi:${l}") inklingPiLevels;
       packages = [
         "npm:@gotgenes/pi-permission-system"
         "npm:@gotgenes/pi-subagents"
@@ -1451,7 +1462,17 @@ in
               ];
               contextWindow = 196608;
             }
-          ];
+          ]
+          # The effort level is part of the model id, so pi sends no reasoning effort.
+          ++ map (l: {
+            id = "inkling-pi:${l}";
+            reasoning = false;
+            input = [
+              "text"
+              "image"
+            ];
+            contextWindow = 196608;
+          }) inklingPiLevels;
         };
       };
     };
