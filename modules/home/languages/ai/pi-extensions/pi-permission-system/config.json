@@ -20,7 +20,8 @@
       "/tmp/*": "allow",
       "~/.cache/*": "allow",
       "~/.cargo/*": "allow",
-      "~/.pi/*": "allow"
+      "~/.pi/*": "allow",
+      "~/.claude/skills/*": "allow"
     }
   }
 }
