@@ -1182,6 +1182,12 @@ in
     # and is edited in place in this repo going forward.
     home.file.".pi/agent/extensions/clear-alias.ts".source = ./ai/pi-extensions/clear-alias.ts;
 
+    # project-claude-skills: pi only discovers .pi/skills and .agents/skills per
+    # project; this adds <repo>/.claude/skills (cwd up to the git root) when the
+    # project is trusted.
+    home.file.".pi/agent/extensions/project-claude-skills.ts".source =
+      ./ai/pi-extensions/project-claude-skills.ts;
+
     # thinking-router: picks the thinking level per prompt with the Jev
     # classifier (decider-4b), restoring pi's level after each run. Metrics go
     # to ~/.pi/agent/thinking-router/decisions.jsonl and optional overrides are
