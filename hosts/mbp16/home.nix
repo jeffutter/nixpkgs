@@ -7,6 +7,7 @@
 
 let
   meethook = inputs.meethook.packages.${pkgs.stdenv.hostPlatform.system}.default;
+  evenhub-simulator = pkgs.callPackage ../../pkgs/evenhub-simulator { };
 in
 {
   imports = [
@@ -28,7 +29,10 @@ in
 
   programs.ssh.extraOptionOverrides.identityFile = "~/.ssh/id_rsa";
 
-  home.packages = [ meethook ];
+  home.packages = [
+    meethook
+    evenhub-simulator
+  ];
 
   programs.claude-code.settings.model = "sonnet";
 

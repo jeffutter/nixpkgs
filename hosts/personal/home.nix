@@ -6,6 +6,9 @@
   ...
 }:
 
+let
+  evenhub-simulator = pkgs.callPackage ../../pkgs/evenhub-simulator { };
+in
 {
   imports = [
     ../../modules/home/languages/elixir.nix
@@ -27,6 +30,8 @@
   programs.ssh.extraOptionOverrides.identityFile = "~/.ssh/id_rsa";
 
   programs.claude-code.settings.model = "sonnet";
+
+  home.packages = [ evenhub-simulator ];
 
   jeff.enableClaudeVoice = true;
 }
