@@ -2,6 +2,7 @@
   lib,
   buildNpmPackage,
   fetchurl,
+  makeWrapper,
   jq,
   python3,
 }:
@@ -32,7 +33,19 @@ buildNpmPackage rec {
   dontNpmBuild = true;
 
   # node-pty compiles a native addon on Linux.
-  nativeBuildInputs = [ python3 ];
+  nativeBuildInputs = [
+    python3
+    makeWrapper
+  ];
+
+  # The Claude provider defaults to a bundled prebuilt `claude` ELF (from
+  # @anthropic-ai/claude-agent-sdk-linux-x64) whose interpreter path
+  # /lib64/ld-linux-x86-64.so.2 does not exist on NixOS, so spawning it fails
+  # with ENOENT. Point it at the nix-installed `claude` on PATH instead.
+  postInstall = ''
+    wrapProgram $out/bin/even-terminal \
+      --set-default EVEN_TERMINAL_CLAUDE_CODE_EXECUTABLE claude
+  '';
 
   meta = {
     description = "Connect Even App to local AI coding agents";
