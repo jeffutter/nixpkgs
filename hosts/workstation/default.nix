@@ -31,14 +31,15 @@
   networking.firewall = {
     enable = true;
     allowedTCPPorts = [
+      1234
+      1235
+      3456 # even-terminal
+      5173 # vite
       8000
       8001
       8002
       8003
       8080
-      1234
-      1235
-      3456 # even-terminal
     ];
     allowedUDPPortRanges = [
     ];
