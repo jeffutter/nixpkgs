@@ -48,6 +48,13 @@ let
     "xhigh"
     "max"
   ];
+  # Effort is part of the model id (qwen4-35b-a3b:<level>) on LiteLLM.
+  qwen4Levels = [
+    "none"
+    "low"
+    "high"
+    "xhigh"
+  ];
   ast-grep-skill = inputs.ast-grep-skill;
   matt-pocock-skills = inputs.matt-pocock-skills;
   excalidraw-diagram-skill = inputs.excalidraw-diagram-skill;
@@ -1337,7 +1344,8 @@ in
         "planning"
         "research"
       ]
-      ++ map (l: "inkling-pi:${l}") inklingPiLevels;
+      ++ map (l: "inkling-pi:${l}") inklingPiLevels
+      ++ map (l: "qwen4-35b-a3b:${l}") qwen4Levels;
       packages = [
         "npm:@gotgenes/pi-permission-system"
         "npm:@gotgenes/pi-subagents"
@@ -1472,7 +1480,13 @@ in
               "image"
             ];
             contextWindow = 196608;
-          }) inklingPiLevels;
+          }) inklingPiLevels
+          ++ map (l: {
+            id = "qwen4-35b-a3b:${l}";
+            reasoning = false;
+            input = [ "text" ];
+            contextWindow = 196608;
+          }) qwen4Levels;
         };
       };
     };
