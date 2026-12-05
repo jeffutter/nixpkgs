@@ -1484,7 +1484,10 @@ in
           ++ map (l: {
             id = "qwen4-35b-a3b:${l}";
             reasoning = false;
-            input = [ "text" ];
+            input = [
+              "text"
+              "image"
+            ];
             contextWindow = 196608;
           }) qwen4Levels;
         };
