@@ -1158,6 +1158,16 @@ in
     # into the root checkout one at a time, closing its Herdr space and worktree before the next.
     home.file.".claude/workflows/talus-merge.js".source = ./ai/workflows/talus-merge.js;
 
+    # herdr-core worker templates (`hc templates`). Each fixes the program, model and
+    # permission mode, so a caller such as the pipecat-herdr voice agent picks a name and
+    # supplies only the task.
+    home.file.".config/herdr-core/templates/claude-sonnet.md".source =
+      ./ai/herdr-core-templates/claude-sonnet.md;
+    home.file.".config/herdr-core/templates/claude-opus.md".source =
+      ./ai/herdr-core-templates/claude-opus.md;
+    home.file.".config/herdr-core/templates/claude-plan.md".source =
+      ./ai/herdr-core-templates/claude-plan.md;
+
     # ralph-scree: the scree inner loop (`/ralph-scree`), the tracker-port of the backlog loop
     # above. Deliberately its own copy of the worker/liveness machinery rather than shared code,
     # so porting carried no risk to the running backlog loop; consolidate the two watchdogs if

@@ -14,7 +14,7 @@
     },
     {
       "id": "scree-decisions",
-      "content": { "mod": "scree", "props": { "view": "indicator" } },
+      "content": { "mod": "scree", "props": { "view": "counter" } },
       "edge": "top",
       "align": "center"
     }

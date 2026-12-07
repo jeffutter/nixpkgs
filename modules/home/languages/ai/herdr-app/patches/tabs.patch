@@ -24,12 +24,12 @@
 -    const enabled = shared("workspace.panels") ?? ["files", "changes"];
 +    const enabled = [...new Set([...(shared("workspace.panels") ?? ["files", "changes"]), "cairn", "scree", "automations"])];
 +    const boardOn = find(root, "work-area")?.active === "scree-board";
-+    // The scree mod publishes the open Decision count; while any wait, the Board button is
-+    // tinted and opening the board lands on its Decisions tab.
-+    const waiting = shared("scree.openDecisions") > 0;
-+    const boardColor = waiting ? t.working : boardOn ? t.foreground : t.muted;
++    // The scree mod publishes the open Decision count; while any wait, the Board button shows
++    // it in a circle and opening the board lands on its Decisions tab.
++    const open = shared("scree.openDecisions") ?? 0;
++    const boardColor = boardOn ? t.foreground : t.muted;
 +    const toggleBoard = () => {
-+      if (!boardOn && waiting) {
++      if (!boardOn && open > 0) {
 +        setShared("scree.boardView", "decisions");
 +        setShared("scree.boardJump", Date.now()); // closes whatever covers the list
 +      }
@@ -52,7 +52,7 @@
 +      .when(enabled.includes("cairn"), el => el.child(panelButton("cairn", "Cairn", "mods/cairn/cairn.svg")))
 +      .when(enabled.includes("scree"), el => el.child(panelButton("scree", "Scree", "mods/scree/scree.svg")))
 +      .when(enabled.includes("automations"), el => el.child(panelButton("automations", "Automations", "mods/automations/automations.svg")))
-+      .when(enabled.includes("scree"), el => el.child(h_flex().id("board-scree").h(26).px(8).gap(5).flex_none().items_center().rounded(6).text_size(12).bg(boardOn ? t.selected : t.chrome).text_color(boardColor).hover(s => s.bg(t.hover)).on_mouse_down("left", stop).on_click(toggleBoard).child(svg("mods/scree/scree.svg").size(14).text_color(boardColor)).child("Board")))
++      .when(enabled.includes("scree"), el => el.child(h_flex().id("board-scree").h(26).px(8).gap(5).flex_none().items_center().rounded(6).text_size(12).bg(boardOn ? t.selected : t.chrome).text_color(boardColor).hover(s => s.bg(t.hover)).on_mouse_down("left", stop).on_click(toggleBoard).child(svg("mods/scree/scree.svg").size(14).text_color(boardColor)).child("Board").when(open > 0, el => el.child(div().h(16).min_w(16).px(4).flex_none().flex().items_center().justify_center().rounded(8).bg(t.working).text_color(t.background).text_size(10).font_weight(700).child(String(open))))))
 +      .when(w?.buttons, el => el.child(button("minimize", w.platform === "windows" ? svg("mods/my-tabs/win-min.svg").size(16) : "−", () => run("window.minimize")))
 +        .child(button("maximize", w.platform === "windows" ? svg(`mods/my-tabs/${w.maximized ? "win-restore" : "win-max"}.svg`).size(16) : "□", () => run("window.maximize")))
 +        .child(button("close-window", w.platform === "windows" ? svg("mods/my-tabs/win-close.svg").size(16) : svg("mods/pane/close.svg").size(13), () => run("window.close"))));
