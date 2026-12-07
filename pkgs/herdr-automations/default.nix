@@ -3,6 +3,7 @@
   buildGoModule,
   fetchFromGitHub,
   gitMinimal,
+  direnv,
   # argv the panel's "Start" button runs when the scheduler is down. null keeps upstream's
   # `herdr-automations service install`, which writes its own launchd or systemd unit.
   serviceStart ? null,
@@ -35,6 +36,15 @@ buildGoModule (finalAttrs: {
   postPatch = ''
     # Upstream commits a prebuilt release binary at the repo root; never ship it.
     rm -f herdr-automations
+
+    # Under backend: hc the agent is the pane's program, with no shell to run direnv's hook, so
+    # .envrc never loads. `direnv exec .` loads it; hc's --cwd makes "." the run's directory.
+    substituteInPlace internal/host/hc.go \
+      --replace-fail 'argv := append([]string{a.Agent}, agentArgs(a)...)' \
+                     'argv := append([]string{"${lib.getExe direnv}", "exec", ".", a.Agent}, agentArgs(a)...)'
+    substituteInPlace internal/host/hc_test.go \
+      --replace-fail '!= "claude --model' '!= "${lib.getExe direnv} exec . claude --model' \
+      --replace-fail '!= "copilot|' '!= "${lib.getExe direnv}|exec|.|copilot|'
 
     # The panel looks for the CLI on herdr-app's PATH, then ~/.local/bin. Neither holds a
     # Nix-installed binary when the app starts from the Dock, so name the store path.
