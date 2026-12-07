@@ -150,6 +150,11 @@
       flake = false;
     };
 
+    archify = {
+      url = "github:tt-a1i/archify";
+      flake = false;
+    };
+
     builderio-skills = {
       url = "github:BuilderIO/skills";
       flake = false;

@@ -1924,6 +1924,8 @@ in
         wayfinder = "${matt-pocock-skills}/skills/engineering/wayfinder";
 
         acli = ./ai/skills/acli;
+        archify = "${inputs.archify}/archify";
+        archify-pr = "${inputs.archify}/archify-pr";
         actual-cli = ./ai/skills/actual-cli;
         agent-browser = "${agent-browser}/share/agent-browser/skills/agent-browser";
         agent-slack = "${agent-slack}/share/skills/agent-slack/agent-slack";

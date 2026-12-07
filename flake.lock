@@ -16,6 +16,22 @@
         "type": "github"
       }
     },
+    "archify": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796656815,
+        "narHash": "sha256-sDlshKLlaWqpj7G2n2cGb/N0P1jaHTRoPLA91rOqRpA=",
+        "owner": "tt-a1i",
+        "repo": "archify",
+        "rev": "686cfe363487bfa7814840eba0a1f44f06b2c4c5",
+        "type": "github"
+      },
+      "original": {
+        "owner": "tt-a1i",
+        "repo": "archify",
+        "type": "github"
+      }
+    },
     "ast-grep-skill": {
       "flake": false,
       "locked": {
@@ -1405,6 +1421,7 @@
     "root": {
       "inputs": {
         "apollo_skills": "apollo_skills",
+        "archify": "archify",
         "ast-grep-skill": "ast-grep-skill",
         "builderio-skills": "builderio-skills",
         "cairn": "cairn",
