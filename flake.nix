@@ -35,7 +35,7 @@
     };
 
     claude-tail = {
-      url = "github:jeffutter/claude-tail/v0.2.4";
+      url = "github:jeffutter/claude-tail/v0.2.5";
     };
 
     graphql-document-utils = {
