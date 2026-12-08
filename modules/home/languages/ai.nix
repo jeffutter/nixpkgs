@@ -645,6 +645,15 @@ let
   };
   moshi-hook = pkgs.callPackage ../../../pkgs/moshi-hook { };
   zvec-grep = pkgs.callPackage ../../../pkgs/zvec-grep { };
+  herdrSessionLabelHook = pkgs.writeShellApplication {
+    name = "herdr-session-label-hook";
+    runtimeInputs = [
+      pkgs.jq
+      pkgs.coreutils
+      herdr-core
+    ];
+    text = builtins.readFile ./ai/hooks/herdr-session-label.sh;
+  };
   zgHintHook = pkgs.writeShellApplication {
     name = "zg-hint-hook";
     runtimeInputs = [
@@ -1186,6 +1195,11 @@ in
     home.file.".pi/agent/extensions/talus/index.ts".source = ./ai/pi-extensions/talus/index.ts;
     # How to run it, what each step does, and what is deliberately missing (merge-back).
     home.file.".pi/agent/extensions/talus/README.md".source = ./ai/pi-extensions/talus/README.md;
+
+    # herdr-session-label: records the session id and file as labels on the herdr terminal.
+    # The Claude Code half is herdrSessionLabelHook, wired into SessionStart and SessionEnd.
+    home.file.".pi/agent/extensions/herdr-session-label.ts".source =
+      ./ai/pi-extensions/herdr-session-label.ts;
 
     # clear-alias: aliases /clear to /new. Same "promoted to load globally"
     # situation as ralph above -- source lives at ./ai/pi-extensions/clear-alias.ts
@@ -1800,6 +1814,11 @@ in
                   command = "bash '${config.home.homeDirectory}/.claude/hooks/herdr-agent-state.sh' session";
                   timeout = 10;
                 }
+                {
+                  type = "command";
+                  command = "${herdrSessionLabelHook}/bin/herdr-session-label-hook";
+                  timeout = 10;
+                }
               ];
             }
           ]
@@ -1811,6 +1830,11 @@ in
                 {
                   type = "command";
                   command = worktrunkClearCommand;
+                }
+                {
+                  type = "command";
+                  command = "${herdrSessionLabelHook}/bin/herdr-session-label-hook";
+                  timeout = 10;
                 }
               ];
             }
