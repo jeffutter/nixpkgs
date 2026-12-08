@@ -29,9 +29,10 @@ in
 
   programs.ssh.extraOptionOverrides.identityFile = "~/.ssh/id_rsa";
 
-  home.packages = [
+  home.packages = with pkgs; [
     meethook
     evenhub-simulator
+    tailscale
   ];
 
   programs.claude-code.settings.model = "sonnet";
