@@ -43,11 +43,11 @@
     };
 
     cairn = {
-      url = "github:jeffutter/cairn/v0.4.0";
+      url = "github:jeffutter/cairn/v0.5.0";
     };
 
     scree = {
-      url = "github:jeffutter/scree/v0.9.0";
+      url = "github:jeffutter/scree/v0.10.0";
     };
 
     notectl = {
