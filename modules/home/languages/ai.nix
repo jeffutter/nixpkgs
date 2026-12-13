@@ -1519,6 +1519,8 @@ in
       enable = true;
       package = pkgs.claude-code;
       settings = {
+        # The work host overrides this.
+        model = lib.mkDefault "sonnet";
         alwaysThinkingEnabled = true;
         attribution = {
           commit = "";

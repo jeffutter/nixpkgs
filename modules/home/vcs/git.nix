@@ -1,6 +1,11 @@
-{ ... }:
+{ lib, ... }:
 
 {
+  # Keys trusted for SSH-signed commits. The work host replaces this with its own key.
+  home.file.".ssh/allowed_signers".text = lib.mkDefault ''
+    jeff@jeffutter.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFdcZzshajKcShGRcADGbH2V3Dzjv+C65imbg2/B6gkh
+  '';
+
   programs.difftastic = {
     enable = true;
     git = {
@@ -19,6 +24,7 @@
         name = "Jeffery Utter";
         email = "jeff@jeffutter.com";
       };
+      gpg.ssh.allowedSignersFile = "~/.ssh/allowed_signers";
       github = {
         user = "jeffutter";
       };
