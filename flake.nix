@@ -221,7 +221,7 @@
       claudeCodeOverlay =
         final: prev:
         let
-          claudeCodeVersion = "2.1.337";
+          claudeCodeVersion = "2.1.346";
           claudeCodeBaseUrl = "https://storage.googleapis.com/claude-code-dist-86c565f3-f756-42ad-8dfa-d59b1c096819/claude-code-releases";
           # Run `nix-prefetch-url <url>` for your platform to get the correct hash
           # URL format: ${claudeCodeBaseUrl}/${claudeCodeVersion}/<platform>/claude.zst
@@ -234,10 +234,10 @@
           # point at the `.zst` artifact or unzstd fails with "unsupported
           # format" on the raw binary.
           claudeCodeChecksums = {
-            "darwin-arm64" = "sha256-hDaGIdy5epSoERYL0rANvokPFOliUcUdEV2aFeNlXuo=";
-            "darwin-x64" = "sha256-c8tzcmznwKtTuWmgwUPdJiJOy+hZ8IST7asTrMfSNYo=";
-            "linux-arm64" = "sha256-f1dG3/IJ7UGqP90gxlsfM7hed+N0jzk9aB6EZYMAFSM=";
-            "linux-x64" = "sha256-7ZxmWgOgwm8PtC6Leh1Qdy7Q84vry+yvFZYLVOX1w8o=";
+            "darwin-arm64" = "sha256-yUWMYjyO0S4B+X/XXnusteQBpiS32i7eDDRuRNMFQaM=";
+            "darwin-x64" = "sha256-3ZayQ8JXA86wNopksej5yXuUw6DD+Hk8XtNo8SoK2BA=";
+            "linux-arm64" = "sha256-BR6bQSjX2XZYlQsKnQ+G2dr9+iAsLCzZRCyuHbv6mxo=";
+            "linux-x64" = "sha256-H3ZjV42wp2OpzClfQXb9z5xoDAGTRfSSWnfjX0OjVT4=";
           };
           platformKey = "${final.stdenv.hostPlatform.parsed.kernel.name}-${
             if final.stdenv.hostPlatform.isAarch64 then "arm64" else "x64"

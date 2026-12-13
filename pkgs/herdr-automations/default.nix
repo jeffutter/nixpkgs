@@ -17,13 +17,13 @@
 # bin/update refreshes version, hash and vendorHash with nix-update.
 buildGoModule (finalAttrs: {
   pname = "herdr-automations";
-  version = "0.14.0";
+  version = "0.15.0";
 
   src = fetchFromGitHub {
     owner = "DnzzL";
     repo = "herdr-automations";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-6cHGjmrRfWeTNax5YxokUUvcK4bGUcW0mtiOJcWEKKU=";
+    hash = "sha256-e/4QIZsi1JPJxLrXbWmYP/6sQEX3Do8WhI1nZvdM+yo=";
   };
 
   vendorHash = "sha256-q8nqhpnF9fZMbpGlqFMm834cWnZMuM9oAkyd9+K8SjM=";
@@ -44,7 +44,8 @@ buildGoModule (finalAttrs: {
                      'argv := append([]string{"${lib.getExe direnv}", "exec", ".", a.Agent}, agentArgs(a)...)'
     substituteInPlace internal/host/hc_test.go \
       --replace-fail '!= "claude --model' '!= "${lib.getExe direnv} exec . claude --model' \
-      --replace-fail '!= "copilot|' '!= "${lib.getExe direnv}|exec|.|copilot|'
+      --replace-fail '!= "copilot|' '!= "${lib.getExe direnv}|exec|.|copilot|' \
+      --replace-fail 'PATH=/n/bin:/usr/bin|pi|Triage' 'PATH=/n/bin:/usr/bin|${lib.getExe direnv}|exec|.|pi|Triage'
 
     # The panel looks for the CLI on herdr-app's PATH, then ~/.local/bin. Neither holds a
     # Nix-installed binary when the app starts from the Dock, so name the store path.

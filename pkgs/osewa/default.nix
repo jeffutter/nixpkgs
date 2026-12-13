@@ -8,26 +8,26 @@
 }:
 
 let
-  version = "0.1.8";
+  version = "0.1.9";
 
   # Upstream ships gzipped static binaries (https://osewa.dev/install.sh).
   # `bin/update-osewa` refreshes the version and these hashes.
   sources = {
     "aarch64-darwin" = {
       url = "https://github.com/rjyo/osewa/releases/download/v${version}/osewa-darwin-arm64.gz";
-      hash = "sha256-9rtjo1J0kIt78BW4a56Fd3cR7o420fZk6GjcR6qS8EU=";
+      hash = "sha256-Gpnw3xOe6QAzhMLbRLcpOKy6AtJfgpCNwZFV768nM0A=";
     };
     "x86_64-darwin" = {
       url = "https://github.com/rjyo/osewa/releases/download/v${version}/osewa-darwin-amd64.gz";
-      hash = "sha256-jtXMqpCvQngE+qRuMzoGvVpwD4i5jlZNfAQUocZu9n8=";
+      hash = "sha256-a5/rAn8zazdgNJjXB+g75Vz/vyHiyuutzt/nNPrp9lM=";
     };
     "aarch64-linux" = {
       url = "https://github.com/rjyo/osewa/releases/download/v${version}/osewa-linux-arm64.gz";
-      hash = "sha256-rvn91h/joGdn9dH0L7QNhXE46361eFZt6ASJt52XVxk=";
+      hash = "sha256-8k5WcXE33iAuj+V3pyoWVN3Z94L5aaJN8dLZwzqzGjs=";
     };
     "x86_64-linux" = {
       url = "https://github.com/rjyo/osewa/releases/download/v${version}/osewa-linux-amd64.gz";
-      hash = "sha256-ItwUIDrTOrifU9w3waqsQwa2pbQLh7uEkZhxCiR4KrA=";
+      hash = "sha256-wRqWs3hiHQ21rovN44zL3Qyci6BacGvtC6W8ef1rsBI=";
     };
   };
 in
