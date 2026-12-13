@@ -9,7 +9,6 @@
     nodejs
     prettier
     prettierd
-    yarn
   ];
 
   programs.nixvim = {

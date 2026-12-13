@@ -40,7 +40,6 @@ in
   home.packages = with pkgs; [
     nix-options-search
     ast-grep
-    autoconf
     bandwhich
     bash
     bash-completion
@@ -76,17 +75,6 @@ in
     k6
     kubectl
     kubectx
-    (pkgs.kubectl-node-shell.overrideAttrs (
-      {
-        meta ? { },
-        ...
-      }:
-      {
-        meta = meta // {
-          platforms = pkgs.lib.platforms.unix;
-        };
-      }
-    ))
     lftp
     mprocs
     moreutils

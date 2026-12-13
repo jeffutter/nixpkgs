@@ -6,22 +6,11 @@
 {
   home.packages = with pkgs; [
     cargo
-    cargo-bloat
-    cargo-criterion
-    cargo-cross
-    cargo-expand
-    cargo-flamegraph
-    cargo-generate
-    cargo-llvm-lines
     cargo-outdated
-    cargo-watch
-    cargo-workspaces
-    cargo-udeps
     clippy
     rust-analyzer
     rustc
     rustfmt
-    sqlx-cli
   ];
 
   programs.nixvim = {

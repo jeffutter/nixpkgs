@@ -107,11 +107,6 @@ in
 {
   home.packages = [ pkgs.gitmux ];
 
-  programs.zellij = {
-    enable = true;
-    enableFishIntegration = false;
-  };
-
   programs.fzf.tmux.enableShellIntegration = true;
 
   programs.tmux = {

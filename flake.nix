@@ -343,27 +343,6 @@
         # Keep packages in ~/.nix-profile/bin/
         useUserPackages = false;
       };
-
-      mkHome =
-        {
-          system,
-          username,
-          homeDirectory,
-          extraModules ? [ ],
-        }:
-        home-manager.lib.homeManagerConfiguration {
-          pkgs = mkPkgs system;
-          extraSpecialArgs = { inherit inputs; };
-          modules = [
-            inputs.stylix.homeModules.stylix
-            ./modules/home/common.nix
-            {
-              home.username = username;
-              home.homeDirectory = homeDirectory;
-            }
-          ]
-          ++ extraModules;
-        };
     in
     {
       nixosConfigurations = {
@@ -430,37 +409,5 @@
           inherit yue2-song-skill comfyui-skills;
         };
       });
-
-      homeConfigurations = {
-        "jeffutter@personal" = mkHome {
-          system = "aarch64-darwin";
-          username = "jeffutter";
-          homeDirectory = "/Users/jeffutter";
-          extraModules = [
-            ./modules/home/darwin.nix
-            ./hosts/personal/home.nix
-          ];
-        };
-
-        "jeffery.utter@work" = mkHome {
-          system = "aarch64-darwin";
-          username = "jeffery.utter";
-          homeDirectory = "/Users/Jeffery.Utter";
-          extraModules = [
-            ./modules/home/darwin.nix
-            ./hosts/work/home.nix
-          ];
-        };
-
-        "jeffutter@mbp16" = mkHome {
-          system = "aarch64-darwin";
-          username = "jeffutter";
-          homeDirectory = "/Users/jeffutter";
-          extraModules = [
-            ./modules/home/darwin.nix
-            ./hosts/mbp16/home.nix
-          ];
-        };
-      };
     };
 }
