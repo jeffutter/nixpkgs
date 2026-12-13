@@ -10,7 +10,7 @@ let
   my_google-cloud-sdk = pkgs.google-cloud-sdk.withExtraComponents [
     pkgs.google-cloud-sdk.components.gke-gcloud-auth-plugin
   ];
-  thaw = pkgs.local.thaw;
+  inherit (pkgs) thaw;
   graphql-document-utils =
     inputs.graphql-document-utils.packages.${pkgs.stdenv.hostPlatform.system}.default;
   meethook = inputs.meethook.packages.${pkgs.stdenv.hostPlatform.system}.default;

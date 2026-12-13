@@ -8,7 +8,7 @@
 
 # pi (pi.dev): the wrapped CLI, its extensions, settings, models and MCP config.
 let
-  pi-acp = pkgs.local.pi-acp;
+  inherit (pkgs) pi-acp;
   moshi-hook = pkgs.local.moshi-hook;
   endpoints = config.jeff.endpoints;
   # litellm-home's reasoning-capable models only accept these three effort values —

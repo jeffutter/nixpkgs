@@ -1,9 +1,10 @@
 # Every directory under ./pkgs, as pkgs.local.<directory name>.
 #
-# A scope rather than top-level attributes: several names here (datadog-pup, thaw, pi-acp,
-# claude-agent-acp) also exist in nixpkgs, and shadowing them would rebuild any nixpkgs
-# package that depends on them. Inside the scope, callPackage fills a package's arguments
-# from its siblings first (videowright gets tts-speech-skill), then from nixpkgs.
+# A scope rather than top-level attributes: a name here can also exist in nixpkgs
+# (datadog-pup does; ours is newer and captures its skills), and shadowing it would
+# rebuild any nixpkgs package that depends on it. Inside the scope, callPackage fills a
+# package's arguments from its siblings first (videowright gets tts-speech-skill), then
+# from nixpkgs.
 #
 # lib.packagesFromDirectoryRecursive does the same walk, but expects pkgs/<name>/package.nix
 # and would turn default.nix into pkgs.local.<name>.default.

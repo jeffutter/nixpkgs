@@ -9,7 +9,7 @@
 # Claude Code: settings, hooks, agents, rules, commands, workflows and the
 # worktrunk and voice-mode integrations. The global context is in default.nix.
 let
-  claude-agent-acp = pkgs.local.claude-agent-acp;
+  inherit (pkgs) claude-agent-acp;
   claude-tail = inputs.claude-tail.packages.${pkgs.stdenv.hostPlatform.system}.default;
   moshi-hook = pkgs.local.moshi-hook;
   zvec-grep = pkgs.local.zvec-grep;
