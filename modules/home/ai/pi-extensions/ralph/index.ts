@@ -180,7 +180,7 @@ const PI_WEB_ACCESS_EXTENSION = join(
 
 /**
  * unblocked-todo.sh lists backlog.md tasks in a given status whose dependencies are all
- * Done. It's deployed by ai.nix alongside this extension's own index.ts (not inside each
+ * Done. It's deployed by ai/pi.nix alongside this extension's own index.ts (not inside each
  * project's own backlog/ directory, since ralph loads globally across projects) and cds
  * into the target project's backlog/ itself when run.
  *
@@ -257,7 +257,7 @@ const PI_SUBAGENTS_EXTENSION = join(
   ".pi/agent/npm/node_modules/@gotgenes/pi-subagents/src/index.ts",
 );
 
-/** The global thinking-router extension (deployed by ai.nix). It reclassifies each worker
+/** The global thinking-router extension (deployed by ai/pi.nix). It reclassifies each worker
  * model turn with Jev and may move the step's `thinking` level up or down by one rung, so the
  * per-step levels below remain the anchor rather than a fixed setting. Loaded only by the
  * long-running reasoning-model steps (execute, research, plan, review). Triage and

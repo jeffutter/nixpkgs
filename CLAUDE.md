@@ -28,6 +28,14 @@ flake outputs, which the colmena repo consumes. Use `pkgs.local.<name>`, never
 `callPackage ../../pkgs/<name>`. A package's arguments are filled from its
 siblings in `pkgs/` first, then from nixpkgs.
 
+## AI tooling
+
+`modules/home/ai/` configures the coding agents. `default.nix` holds the
+`jeff.*` options and what every harness shares (agent context, endpoints, MCP
+servers, moshi-hook); `claude.nix`, `pi.nix` and `herdr.nix` hold one tool
+each; `skills.nix` holds the skills not tied to one of them. The assets they
+read (skills, hooks, context docs, pi extensions) sit beside them.
+
 ## Hosts
 
 Each host has `default.nix` (system config) and `home.nix` (user config):

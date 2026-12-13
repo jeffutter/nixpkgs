@@ -11,7 +11,7 @@
 linkFarm "hermes-skills" [
   {
     name = "voice-dna";
-    path = ../../modules/home/languages/ai/skills/voice-dna;
+    path = ../../modules/home/ai/skills/voice-dna;
   }
   {
     name = "yue2-song";

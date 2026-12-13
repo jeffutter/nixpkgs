@@ -46,7 +46,7 @@
 # listed, because there is nothing left to execute on it — its children own the remaining
 # work. See the check below for why this matters and how a parent becomes eligible again.
 #
-# Deployed globally (see ai.nix) alongside the ralph pi extension, so unlike the original
+# Deployed globally (see ai/pi.nix) alongside the ralph pi extension, so unlike the original
 # gql-fiddle copy this can't locate the backlog directory via its own path ($0) — it's invoked
 # with cwd set to the target project's root instead, and cds into that project's backlog/.
 set -euo pipefail

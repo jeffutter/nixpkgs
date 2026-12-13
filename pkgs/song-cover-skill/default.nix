@@ -10,14 +10,14 @@
 # Cover-song pipeline on the GPU host: SheetSage2 transcription, lyric drafts,
 # plan/reharmonization checks and take timing. Rendering is delegated to the
 # yue2-song skill's tool. MUSIC_API and STT_API come from the environment
-# (jeff.endpoints, exported by home.sessionVariables in ai.nix); the tool exits if
+# (jeff.endpoints, exported by fish shellInit in ai/default.nix); the tool exits if
 # either is unset.
 #
 # SKILL.md refers to the helper as @cover@ and to the renderer as @yue2@, filled
 # in with store paths, so the source names no agent's skill directory and the same
 # build works for every consumer (Claude Code, Pi, Hermes).
 runCommand "song-cover-skill" { nativeBuildInputs = [ makeWrapper ]; } ''
-  cp -r ${../../modules/home/languages/ai/skills/song-cover} $out
+  cp -r ${../../modules/home/ai/skills/song-cover} $out
   chmod -R u+w $out
   substituteInPlace $out/SKILL.md \
     --replace-fail '@cover@' "$out/scripts/cover" \

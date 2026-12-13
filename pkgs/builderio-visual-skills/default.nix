@@ -2,7 +2,7 @@
 #
 # - Both default to publishing plan and diff content to the hosted
 #   plan.agent-native.com. Each SKILL.md here says to stay local, for every
-#   agent whatever its environment, and ai.nix exports the matching
+#   agent whatever its environment, and ai/default.nix exports the matching
 #   AGENT_NATIVE_PLANS_MODE.
 # - Upstream runs the CLI as `npx @agent-native/core@latest`. These call the
 #   pinned `agent-native` from pkgs/agent-native.

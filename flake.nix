@@ -187,7 +187,7 @@
     };
 
     # Source for the worktrunk plugin's Claude Code skill/hook assets, not
-    # installed as a Claude plugin -- see modules/home/languages/ai.nix.
+    # installed as a Claude plugin -- see modules/home/ai/claude.nix.
     worktrunk-plugin = {
       url = "github:max-sixty/worktrunk";
       flake = false;

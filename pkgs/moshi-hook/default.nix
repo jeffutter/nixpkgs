@@ -66,7 +66,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
   # against the binary this derivation just produced) instead of
   # hand-transcribing generated code, so it stays byte-for-byte in sync with
   # whatever version is pinned above. Consumed by
-  # modules/home/languages/ai.nix (claude/pi) and by the hermes-agent
+  # modules/home/ai (claude.nix, pi.nix) and by the hermes-agent
   # microvm in the colmena repo (hermes-plugin) -- neither can run
   # `moshi-hook install` itself at activation time since both own their
   # respective config files as read-only/regenerated-on-start artifacts.

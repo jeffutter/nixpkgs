@@ -40,7 +40,7 @@ let
   ];
 in
 runCommand "narrated-video-skill" { nativeBuildInputs = [ makeWrapper ]; } ''
-  cp -r ${../../modules/home/languages/ai/skills/narrated-video} $out
+  cp -r ${../../modules/home/ai/skills/narrated-video} $out
   chmod -R u+w $out
   mkdir -p $out/vendor/pele
   tar -xzf ${pele} -C $out/vendor/pele --strip-components=1

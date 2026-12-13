@@ -46,7 +46,7 @@ in
   };
 
   # Keeps the zvec-grep MCP daemon (`zg --server run`) running so agents can
-  # reach it at http://127.0.0.1:7999/mcp (registered in ai.nix's
+  # reach it at http://127.0.0.1:7999/mcp (registered in ai/default.nix's
   # programs.mcp.servers). `zg --server run` is the foreground form meant for
   # process supervisors, as opposed to `zg --server on`, which self-daemonizes.
   systemd.user.services.zvec-grep = lib.mkIf config.jeff.enableZvecGrep {

@@ -1,7 +1,7 @@
 """YuE2 song generation via audio.cpp behind llama-swap.
 
 Endpoints, model ids and ffmpeg come from the Nix wrapper (scripts/yue2), see
-modules/home/languages/ai.nix. Every render embeds its recipe (style, lyrics,
+modules/home/ai/default.nix. Every render embeds its recipe (style, lyrics,
 plan, seed, bpm) as JSON in the MP3 comment tag, so `info`/`check` never need
 side files.
 """

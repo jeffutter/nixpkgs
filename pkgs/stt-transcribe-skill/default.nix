@@ -6,14 +6,14 @@
 
 # Speech-to-text skill (Parakeet and friends behind llama-swap's
 # /v1/audio/transcriptions). The tool reads STT_API from the environment
-# (jeff.endpoints.sttApi, exported by home.sessionVariables in ai.nix) and exits
+# (jeff.endpoints.sttApi, exported by fish shellInit in ai/default.nix) and exits
 # if it is unset; `--api` overrides it.
 #
 # SKILL.md refers to the wrapper as @stt@, filled in with this derivation's own
 # store path, so the source names no agent's skill directory and the same
 # build works for every consumer (Claude Code, Pi, Hermes).
 runCommand "stt-transcribe-skill" { nativeBuildInputs = [ makeWrapper ]; } ''
-  cp -r ${../../modules/home/languages/ai/skills/stt-transcribe} $out
+  cp -r ${../../modules/home/ai/skills/stt-transcribe} $out
   chmod -R u+w $out
   substituteInPlace $out/SKILL.md \
     --replace-fail '@stt@' "$out/scripts/stt"

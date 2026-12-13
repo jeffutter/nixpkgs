@@ -7,7 +7,7 @@
 }:
 
 # YuE2 song generation via audio.cpp on the GPU host. MUSIC_API and STT_API come from the
-# environment (jeff.endpoints, exported by home.sessionVariables in ai.nix); the
+# environment (jeff.endpoints, exported by fish shellInit in ai/default.nix); the
 # tool exits if either is unset. The model ids below are not endpoints and stay here.
 #
 # SKILL.md refers to the wrapper as @yue2@, filled in with this derivation's own
@@ -17,7 +17,7 @@ let
   python = python3.withPackages (ps: [ ps.numpy ]);
 in
 runCommand "yue2-song-skill" { nativeBuildInputs = [ makeWrapper ]; } ''
-  cp -r ${../../modules/home/languages/ai/skills/yue2-song} $out
+  cp -r ${../../modules/home/ai/skills/yue2-song} $out
   chmod -R u+w $out
   substituteInPlace $out/SKILL.md \
     --replace-fail '@yue2@' "$out/scripts/yue2"

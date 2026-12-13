@@ -19,7 +19,7 @@ buildNpmPackage rec {
 
   # ACP adapter for the `pi` coding agent (spawns `pi --mode rpc` and
   # bridges ACP JSON-RPC over stdio to it) — `pi` itself is packaged
-  # separately (modules/home/languages/ai.nix) and must be on PATH.
+  # separately (modules/home/ai/pi.nix) and must be on PATH.
   meta = {
     description = "ACP adapter for the pi coding agent";
     homepage = "https://github.com/svkozak/pi-acp";

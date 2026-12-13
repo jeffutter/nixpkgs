@@ -59,7 +59,7 @@ in
     ../../modules/home/languages/python.nix
     ../../modules/home/languages/javascript.nix
     ../../modules/home/languages/java.nix
-    ../../modules/home/languages/ai.nix
+    ../../modules/home/ai
   ];
 
   home.packages = with pkgs; [
@@ -152,7 +152,7 @@ in
     jira-axi = "${jira-axi}/lib/node_modules/jira-axi/skills/jira-axi";
     dlp-session-repair = ./skills/dlp-session-repair;
     # Generic, but it drives graphql-document-utils, which only this host installs.
-    graphql-query-plan-analysis = ../../modules/home/languages/ai/skills/graphql-query-plan-analysis;
+    graphql-query-plan-analysis = ../../modules/home/ai/skills/graphql-query-plan-analysis;
   }
   // pupSkills;
 

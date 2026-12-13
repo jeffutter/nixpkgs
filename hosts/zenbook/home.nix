@@ -3,7 +3,7 @@
   imports = [
     ../../modules/home/languages/rust.nix
     ../../modules/home/languages/javascript.nix
-    ../../modules/home/languages/ai.nix
+    ../../modules/home/ai
     ./gui/eww.nix
     ./gui/hyprland.nix
     ./gui/niri.nix

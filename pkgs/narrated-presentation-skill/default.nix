@@ -41,7 +41,7 @@ let
   ];
 in
 runCommand "narrated-presentation-skill" { nativeBuildInputs = [ makeWrapper ]; } ''
-  cp -r ${../../modules/home/languages/ai/skills/narrated-presentation} $out
+  cp -r ${../../modules/home/ai/skills/narrated-presentation} $out
   chmod -R u+w $out
   substituteInPlace $out/SKILL.md --replace-fail '@present@' "$out/bin/present"
   makeWrapper ${python}/bin/python3 $out/bin/present \

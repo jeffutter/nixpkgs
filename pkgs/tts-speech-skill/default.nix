@@ -8,14 +8,14 @@
 
 # Text-to-speech skill (Kokoro, Zonos, Breeze, Higgs behind llama-swap's
 # /v1/audio/speech). The tool reads TTS_API from the environment
-# (jeff.endpoints.ttsApi, exported by home.sessionVariables in ai.nix) and exits
+# (jeff.endpoints.ttsApi, exported by fish shellInit in ai/default.nix) and exits
 # if it is unset; `--api` overrides it.
 #
 # SKILL.md refers to the wrapper as @tts@, filled in with this derivation's own
 # store path, so the source names no agent's skill directory and the same
 # build works for every consumer (Claude Code, Pi, Hermes).
 runCommand "tts-speech-skill" { nativeBuildInputs = [ makeWrapper ]; } ''
-  cp -r ${../../modules/home/languages/ai/skills/tts-speech} $out
+  cp -r ${../../modules/home/ai/skills/tts-speech} $out
   chmod -R u+w $out
   substituteInPlace $out/SKILL.md \
     --replace-fail '@tts@' "$out/scripts/tts"

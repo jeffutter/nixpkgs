@@ -13,7 +13,7 @@
 # script; each skill is a subdirectory of $out.
 #
 # The CLI is stdlib-only Python. It reads IMAGE_API from the environment
-# (jeff.endpoints.imageApi, exported by home.sessionVariables in ai.nix), adds
+# (jeff.endpoints.imageApi, exported by fish shellInit in ai/default.nix), adds
 # llama-swap's /upstream/comfyui itself, and exits if it is unset; `--host`
 # overrides it.
 #
@@ -25,7 +25,7 @@
 # directory and the same build works for every consumer (Claude Code, Pi, Hermes).
 runCommand "comfyui-skills" { nativeBuildInputs = [ makeWrapper ]; } ''
   mkdir $out
-  cp -r ${../../modules/home/languages/ai/skills}/comfyui-remote $out/comfyui-remote
+  cp -r ${../../modules/home/ai/skills}/comfyui-remote $out/comfyui-remote
   chmod -R u+w $out
   for s in $out/comfyui-remote/SKILL.md $out/comfyui-remote/models/*/notes.md; do
     substituteInPlace $s --replace-fail '@skills@/' "$out/"

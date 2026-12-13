@@ -7,7 +7,7 @@ description: Analyze writing samples to create a comprehensive voice DNA profile
 
 Use this skill when the user wants a voice profile built from their writing, or from a client's writing. The end state is a saved JSON voice profile that the user confirms sounds like them.
 
-Profile path for the user's own voice: `~/.config/home-manager/modules/home/languages/ai/skills/voice-dna/references/voice-dna.json`. The `voice-dna` skill reads this file.
+Profile path for the user's own voice: `~/.config/home-manager/modules/home/ai/skills/voice-dna/references/voice-dna.json`. The `voice-dna` skill reads this file.
 
 Profile path for another person's voice: `./voice-dna-<person-name>.json` in the current working directory.
 
