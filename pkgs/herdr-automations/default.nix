@@ -14,7 +14,7 @@
 #   bin/herdr-automations              the Go CLI and scheduler daemon
 #   share/herdr-app/mods/automations   the herdr-app side panel, pointed at bin/ above
 #   share/skills/herdr-automations     the agent skill that writes automations.yaml
-# Refresh version, hash and vendorHash with bin/update-herdr-automations.
+# bin/update refreshes version, hash and vendorHash with nix-update.
 buildGoModule (finalAttrs: {
   pname = "herdr-automations";
   version = "0.14.0";

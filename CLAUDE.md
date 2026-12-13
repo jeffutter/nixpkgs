@@ -17,8 +17,10 @@ This is a Nix home-manager configuration repository that manages user environmen
 - `nix-collect-garbage --delete-older-than 7d` - Clean Nix store
 
 ### Upgrading
-- `~/bin/update` - Pulls, runs `nix flake update`, and refreshes the pinned
-  binary packages under `pkgs/`. Follow with `~/bin/rebuild` to apply.
+- `~/bin/update` - Pulls, runs `nix flake update`, and refreshes the packages
+  under `pkgs/`: through `nix-update` where it can (the list in `bin/update`),
+  otherwise through that package's `bin/update-<name>` script. Follow with
+  `~/bin/rebuild` to apply.
 
 ## Local packages
 

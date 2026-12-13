@@ -1,28 +1,57 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-FLAKE_DIR="${HOME}/.config/home-manager"
+# Update flake inputs and every package under pkgs/ that is not a flake input.
+#
+#   update            bump everything to its latest release
+#   update --force    also refill the hashes of packages already at the latest
+#                     version, to repair a package whose hashes are wrong (the
+#                     nix-update packages and every bin/update-* that takes it)
 
-# Update flake inputs
-echo "Updating flake inputs..."
+FLAKE_DIR="${HOME}/.config/home-manager"
+FORCE="${1:-}"
+
 cd "${FLAKE_DIR}"
+
+echo "Updating flake inputs..."
 git pull
 nix flake update
-# Pinned-binary packages under pkgs/ aren't flake inputs, so each needs its
-# own version/hash refresh. Keep this list in sync with bin/update-*.
-bin/update-thaw
-bin/update-claude-code
-bin/update-colgrep
-bin/update-datadog-pup
-bin/update-ldcli
-bin/update-moshi-hook
-bin/update-herdr
-bin/update-herdr-automations
-bin/update-atlassian-axi
-bin/update-windmill-cli
-bin/update-osewa
-bin/update-zvec-grep
-bin/update-agent-native
-bin/update-videowright
-bin/update-even-terminal
-bin/update-evenhub-simulator
+
+# Packages nix-update can maintain: it finds the latest release, rewrites the
+# version and every hash, and regenerates a vendored lockfile. Anything with
+# per-platform binary hashes or a hand-edited package.json keeps a
+# bin/update-<name> script instead, because nix-update computes a hash by
+# building the fetch for the host's own system only.
+#
+# Its output goes to a log: DLP tooling on the work machine flags hash strings
+# printed to the terminal, so only masked lines are shown.
+nix_update() {
+  local name="$1"
+  shift
+  local log
+  log="$(mktemp "${TMPDIR:-/tmp}/nix-update-${name}.XXXXXX")"
+  local version_args=()
+  [[ "$FORCE" == "--force" ]] && version_args=(--version skip)
+  echo "Updating ${name}..."
+  if ! nix run --inputs-from "$FLAKE_DIR" nixpkgs#nix-update -- \
+    --flake "$name" "${version_args[@]}" "$@" >"$log" 2>&1; then
+    sed -E 's/[A-Za-z0-9+/=_-]{40,}/<HASH>/g' "$log" | tail -30 >&2
+    rm -f "$log"
+    echo "error: nix-update failed for ${name}" >&2
+    return 1
+  fi
+  grep -E '^(Update |Not updating version)' "$log" || echo "  hashes refreshed"
+  # Printed only when the version moved.
+  if grep -q '^Update ' "$log" && [[ "$name" == windmill-cli ]]; then
+    echo "Reminder: bump the Windmill server tag in colmena's services/windmill.nix to match."
+  fi
+  rm -f "$log"
+}
+
+nix_update herdr-automations
+nix_update windmill-cli --generate-lockfile
+nix_update even-terminal --generate-lockfile
+
+for script in bin/update-*; do
+  "$script" ${FORCE:+"$FORCE"}
+done
