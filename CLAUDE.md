@@ -28,3 +28,4 @@ Each host has `default.nix` (system config) and `home.nix` (user config):
 - `workstation` — Linux workstation, NixOS
 - `work` — macOS work machine, nix-darwin
 - `personal` — macOS personal machine, nix-darwin
+- `mbp16` - 16" MacBook Pro, personal, nix-darwin

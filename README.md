@@ -1,6 +1,7 @@
 # jeffutter's Nix Configuration
 
-Nix flake managing user environments across NixOS, macOS (nix-darwin), and standalone home-manager systems.
+Nix flake managing user environments on NixOS and macOS (nix-darwin), with
+home-manager as a module of each system configuration.
 
 ## Prerequisites
 
@@ -34,8 +35,9 @@ current machine:
 ~/bin/rebuild -- --show-trace  # pass flags through
 ```
 
-On NixOS the config name is the short hostname. On macOS the hostname is
-IT-assigned and meaningless, so the config is selected by username.
+On NixOS the config name is the short hostname. On macOS the hostname is not
+reliable, so the config comes from `~/.config/darwin-host` if that file exists,
+and otherwise from the username (`jeffery.utter` means `work`).
 
 Or run the appropriate command manually:
 
@@ -48,7 +50,7 @@ sudo nixos-rebuild switch --flake ~/.config/home-manager#<config>
 **macOS (nix-darwin):**
 ```bash
 sudo darwin-rebuild switch --flake ~/.config/home-manager#<config>
-# e.g. work or personal
+# e.g. work, personal or mbp16
 ```
 
 ## Updating
@@ -65,7 +67,8 @@ binary packages under `pkgs/`:
 
 | Host | Platform | Description |
 |------|----------|-------------|
-| `zenbook` | x86_64-linux (NixOS) | Asus Zenbook laptop with Hyprland |
+| `zenbook` | x86_64-linux (NixOS) | Asus Zenbook laptop with Hyprland and Niri |
 | `workstation` | x86_64-linux (NixOS) | Linux workstation |
 | `work` | aarch64-darwin (nix-darwin) | macOS work machine |
 | `personal` | aarch64-darwin (nix-darwin) | macOS personal machine |
+| `mbp16` | aarch64-darwin (nix-darwin) | 16" MacBook Pro, personal |
