@@ -20,6 +20,14 @@ This is a Nix home-manager configuration repository that manages user environmen
 - `~/bin/update` - Pulls, runs `nix flake update`, and refreshes the pinned
   binary packages under `pkgs/`. Follow with `~/bin/rebuild` to apply.
 
+## Local packages
+
+Each directory `pkgs/<name>/default.nix` is `pkgs.local.<name>` in every
+module (`overlays/local-packages.nix`), and `packages.<system>.<name>` in the
+flake outputs, which the colmena repo consumes. Use `pkgs.local.<name>`, never
+`callPackage ../../pkgs/<name>`. A package's arguments are filled from its
+siblings in `pkgs/` first, then from nixpkgs.
+
 ## Hosts
 
 Each host has `default.nix` (system config) and `home.nix` (user config):

@@ -211,18 +211,7 @@
         "aarch64-darwin"
       ];
       forAllSystems = nixpkgs.lib.genAttrs systems;
-      # allowUnfree here (not just in the home/nixos configs' own pkgs) so
-      # unfree packages exposed via the `packages` output -- e.g. moshi-hook,
-      # consumed externally by the colmena repo's hermes-agent VM -- build
-      # standalone without every consumer needing its own override.
-      pkgsFor =
-        system:
-        import nixpkgs {
-          inherit system;
-          config.allowUnfree = true;
-        };
-    in
-    let
+
       nixpkgsConfig = {
         allowUnfree = true;
         input-fonts.acceptLicense = true;
@@ -282,6 +271,7 @@
           overlays = [
             claudeCodeOverlay
             (import ./overlays/workarounds.nix inputs)
+            (import ./overlays/local-packages.nix inputs)
           ];
         };
 
@@ -384,30 +374,16 @@
         };
       };
 
-      packages = forAllSystems (system: rec {
-        actual-cli = (pkgsFor system).callPackage ./pkgs/actual-cli { };
-        agent-native = (pkgsFor system).callPackage ./pkgs/agent-native { };
-        videowright = (pkgsFor system).callPackage ./pkgs/videowright {
-          inherit tts-speech-skill stt-transcribe-skill yue2-song-skill;
-        };
-        colgrep = (pkgsFor system).callPackage ./pkgs/colgrep { };
-        datadog-pup = (pkgsFor system).callPackage ./pkgs/datadog-pup { };
-        moshi-hook = (pkgsFor system).callPackage ./pkgs/moshi-hook { };
-        osewa = (pkgsFor system).callPackage ./pkgs/osewa { };
-        herdr-automations = (pkgsFor system).callPackage ./pkgs/herdr-automations { };
-        zvec-grep = (pkgsFor system).callPackage ./pkgs/zvec-grep { };
-        windmill-cli = (pkgsFor system).callPackage ./pkgs/windmill-cli { };
-        yue2-song-skill = (pkgsFor system).callPackage ./pkgs/yue2-song-skill { };
-        song-cover-skill = (pkgsFor system).callPackage ./pkgs/song-cover-skill {
-          inherit yue2-song-skill;
-        };
-        tts-speech-skill = (pkgsFor system).callPackage ./pkgs/tts-speech-skill { };
-        flashhead-video-skill = (pkgsFor system).callPackage ./pkgs/flashhead-video-skill { };
-        stt-transcribe-skill = (pkgsFor system).callPackage ./pkgs/stt-transcribe-skill { };
-        comfyui-skills = (pkgsFor system).callPackage ./pkgs/comfyui-skills { };
-        hermes-skills = (pkgsFor system).callPackage ./pkgs/hermes-skills {
-          inherit yue2-song-skill comfyui-skills;
-        };
-      });
+      # Every package under ./pkgs that builds on the system, as packages.<system>.<name>.
+      # The colmena repo consumes actual-cli and hermes-skills from here.
+      packages = forAllSystems (
+        system:
+        let
+          pkgs = mkPkgs system;
+        in
+        nixpkgs.lib.filterAttrs (
+          _: p: nixpkgs.lib.isDerivation p && nixpkgs.lib.meta.availableOn pkgs.stdenv.hostPlatform p
+        ) pkgs.local
+      );
     };
 }

@@ -10,14 +10,14 @@ let
   my_google-cloud-sdk = pkgs.google-cloud-sdk.withExtraComponents [
     pkgs.google-cloud-sdk.components.gke-gcloud-auth-plugin
   ];
-  thaw = pkgs.callPackage ../../pkgs/thaw { };
+  thaw = pkgs.local.thaw;
   graphql-document-utils =
     inputs.graphql-document-utils.packages.${pkgs.stdenv.hostPlatform.system}.default;
   meethook = inputs.meethook.packages.${pkgs.stdenv.hostPlatform.system}.default;
-  pup = pkgs.callPackage ../../pkgs/datadog-pup { };
-  ldcli = pkgs.callPackage ../../pkgs/ldcli { };
-  jira-axi = pkgs.callPackage ../../pkgs/jira-axi { };
-  confluence-axi = pkgs.callPackage ../../pkgs/confluence-axi { };
+  pup = pkgs.local.datadog-pup;
+  ldcli = pkgs.local.ldcli;
+  jira-axi = pkgs.local.jira-axi;
+  confluence-axi = pkgs.local.confluence-axi;
   agent-slack = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.agent-slack;
 
   # pup captures its embedded Datadog skills (skills/<name>/SKILL.md) and domain

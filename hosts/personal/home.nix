@@ -7,7 +7,7 @@
 }:
 
 let
-  evenhub-simulator = pkgs.callPackage ../../pkgs/evenhub-simulator { };
+  evenhub-simulator = pkgs.local.evenhub-simulator;
 in
 {
   imports = [

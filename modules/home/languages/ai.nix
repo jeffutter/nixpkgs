@@ -9,9 +9,9 @@
 let
   agent-browser = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.agent-browser;
   agent-slack = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.agent-slack;
-  pi-acp = pkgs.callPackage ../../../pkgs/pi-acp { };
-  claude-agent-acp = pkgs.callPackage ../../../pkgs/claude-agent-acp { };
-  even-terminal = pkgs.callPackage ../../../pkgs/even-terminal { };
+  pi-acp = pkgs.local.pi-acp;
+  claude-agent-acp = pkgs.local.claude-agent-acp;
+  even-terminal = pkgs.local.even-terminal;
   stop-slop = inputs.stop-slop;
   humanizer = inputs.humanizer;
   kami = inputs.kami;
@@ -98,18 +98,10 @@ let
                   '# Preinstalled via Nix (home-manager) — no setup required.
         # references/render bundles Python, Playwright, and a matching Chromium.'
       '';
-  epicInfographicsSkill = pkgs.callPackage ../../../pkgs/epic-infographics-skill {
-    src = inputs.epic-infographics;
-  };
-  agent-native = pkgs.callPackage ../../../pkgs/agent-native { };
-  builderioVisualSkills = pkgs.callPackage ../../../pkgs/builderio-visual-skills {
-    src = inputs.builderio-skills;
-  };
-  videowright = pkgs.callPackage ../../../pkgs/videowright {
-    tts-speech-skill = ttsSpeechSkill;
-    stt-transcribe-skill = sttTranscribeSkill;
-    yue2-song-skill = yue2SongSkill;
-  };
+  epicInfographicsSkill = pkgs.local.epic-infographics-skill;
+  agent-native = pkgs.local.agent-native;
+  builderioVisualSkills = pkgs.local.builderio-visual-skills;
+  videowright = pkgs.local.videowright;
   # Network endpoints, one per model use (see options.jeff.endpoints). Skill
   # sources hold no addresses: scripts and SKILL.md prose read the environment
   # variables below. fish's shellInit exports them on every shell start, not
@@ -127,20 +119,14 @@ let
     LORA_SSH = endpoints.loraSsh;
     LORA_UI = endpoints.loraUi;
   };
-  yue2SongSkill = pkgs.callPackage ../../../pkgs/yue2-song-skill { };
-  songCoverSkill = pkgs.callPackage ../../../pkgs/song-cover-skill {
-    yue2-song-skill = yue2SongSkill;
-  };
-  ttsSpeechSkill = pkgs.callPackage ../../../pkgs/tts-speech-skill { };
-  flashheadVideoSkill = pkgs.callPackage ../../../pkgs/flashhead-video-skill { };
-  sttTranscribeSkill = pkgs.callPackage ../../../pkgs/stt-transcribe-skill { };
-  narratedVideoSkill = pkgs.callPackage ../../../pkgs/narrated-video-skill { };
-  narratedPresentationSkill = pkgs.callPackage ../../../pkgs/narrated-presentation-skill {
-    narrated-video-skill = narratedVideoSkill;
-    stt-transcribe-skill = sttTranscribeSkill;
-    flashhead-video-skill = flashheadVideoSkill;
-  };
-  comfyuiSkills = pkgs.callPackage ../../../pkgs/comfyui-skills { };
+  yue2SongSkill = pkgs.local.yue2-song-skill;
+  songCoverSkill = pkgs.local.song-cover-skill;
+  ttsSpeechSkill = pkgs.local.tts-speech-skill;
+  flashheadVideoSkill = pkgs.local.flashhead-video-skill;
+  sttTranscribeSkill = pkgs.local.stt-transcribe-skill;
+  narratedVideoSkill = pkgs.local.narrated-video-skill;
+  narratedPresentationSkill = pkgs.local.narrated-presentation-skill;
+  comfyuiSkills = pkgs.local.comfyui-skills;
   the-elements-of-style = inputs.the-elements-of-style;
   # nixpkgs' todoist-cli ships only the `td` binary, not a static skill file;
   # v1.75.2+ generates SKILL.md on demand from bundled content. Call the
@@ -204,7 +190,7 @@ let
   # herdr-automations runs as the login service below instead of `herdr-automations service
   # install`, so the panel's Start button restarts that service rather than writing a second one.
   herdrAutomationsLaunchdLabel = "org.nix-community.home.herdr-automations";
-  herdr-automations = pkgs.callPackage ../../../pkgs/herdr-automations {
+  herdr-automations = pkgs.local.herdr-automations.override {
     serviceStart =
       if pkgs.stdenv.isDarwin then
         [
@@ -643,8 +629,8 @@ let
       base07
     ];
   };
-  moshi-hook = pkgs.callPackage ../../../pkgs/moshi-hook { };
-  zvec-grep = pkgs.callPackage ../../../pkgs/zvec-grep { };
+  moshi-hook = pkgs.local.moshi-hook;
+  zvec-grep = pkgs.local.zvec-grep;
   herdrSessionLabelHook = pkgs.writeShellApplication {
     name = "herdr-session-label-hook";
     runtimeInputs = [

@@ -6,7 +6,7 @@
 let
   inherit (pkgs.lib) optionals;
 
-  osewa = pkgs.callPackage ../../pkgs/osewa { };
+  osewa = pkgs.local.osewa;
 
   ssh-copy-id = pkgs.runCommand "ssh-copy-id" { } ''
     mkdir -p $out/bin
@@ -47,7 +47,7 @@ in
     btop
     bzip2
     cachix
-    (pkgs.callPackage ../../pkgs/colgrep { })
+    pkgs.local.colgrep
     colmena
     comma
     curl

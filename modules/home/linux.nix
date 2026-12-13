@@ -6,9 +6,9 @@
 }:
 
 let
-  moshi-hook = pkgs.callPackage ../../pkgs/moshi-hook { };
-  zvec-grep = pkgs.callPackage ../../pkgs/zvec-grep { };
-  osewa = pkgs.callPackage ../../pkgs/osewa { };
+  moshi-hook = pkgs.local.moshi-hook;
+  zvec-grep = pkgs.local.zvec-grep;
+  osewa = pkgs.local.osewa;
 in
 {
   home.packages = with pkgs; [

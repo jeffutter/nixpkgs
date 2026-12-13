@@ -7,7 +7,7 @@
 
 let
   meethook = inputs.meethook.packages.${pkgs.stdenv.hostPlatform.system}.default;
-  evenhub-simulator = pkgs.callPackage ../../pkgs/evenhub-simulator { };
+  evenhub-simulator = pkgs.local.evenhub-simulator;
 in
 {
   imports = [
