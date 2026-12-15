@@ -6,7 +6,7 @@
 }:
 
 let
-  meethook = inputs.meethook.packages.${pkgs.stdenv.hostPlatform.system}.default;
+  meethook = inputs.meethook.packages.${pkgs.stdenv.hostPlatform.system}.meethook-app;
   evenhub-simulator = pkgs.local.evenhub-simulator;
 in
 {

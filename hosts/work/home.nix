@@ -13,7 +13,7 @@ let
   inherit (pkgs) thaw;
   graphql-document-utils =
     inputs.graphql-document-utils.packages.${pkgs.stdenv.hostPlatform.system}.default;
-  meethook = inputs.meethook.packages.${pkgs.stdenv.hostPlatform.system}.default;
+  meethook = inputs.meethook.packages.${pkgs.stdenv.hostPlatform.system}.meethook-app;
   pup = pkgs.local.datadog-pup;
   ldcli = pkgs.local.ldcli;
   jira-axi = pkgs.local.jira-axi;
