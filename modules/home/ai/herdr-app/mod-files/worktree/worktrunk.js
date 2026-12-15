@@ -47,9 +47,14 @@ async function wtCreate(repo, branch, on) {
   const exists = refs.ok && refs.out !== "";
   const r = await wtCmd(repo.top, ["switch", ...(exists ? [] : ["--create"]), "--no-cd", "--format=json", branch], on, WT_SLOW_MS);
   if (!r.ok) return { error: r.err || "wt switch failed." };
-  // Hooks may print before the result: it is the last JSON line.
-  const line = r.out.split("\n").reverse().find((l) => l.startsWith("{"));
-  const path = line && JSON.parse(line).path;
+  // The result is pretty-printed JSON after any hook output: it starts at the last "{" line.
+  const lines = r.out.split("\n");
+  let start = lines.length - 1;
+  while (start >= 0 && lines[start] !== "{" && !(lines[start].startsWith("{") && lines[start].endsWith("}"))) start--;
+  let path;
+  try {
+    path = start >= 0 && JSON.parse(lines.slice(start).join("\n")).path;
+  } catch {}
   return path ? { path } : { error: "wt switch gave no worktree path." };
 }
 
