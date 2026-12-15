@@ -165,7 +165,7 @@ in
     brainstorming = ./skills/brainstorming;
     cairn = "${cairn-skill}";
     scree = "${scree-skill}";
-    explainer = "${esker-skill}";
+    esker = "${esker-skill}";
     character-lora-training = ./skills/character-lora-training;
     diagram-design = "${diagram-design-skill}/skills/diagram-design";
     diff-explanation-core = ./skills/diff-explanation-core;
