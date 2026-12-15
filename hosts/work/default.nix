@@ -19,7 +19,6 @@ in
   homebrew.brews = [ "cameroncooke/axe/axe" ];
 
   homebrew.casks = [
-    "balenaetcher"
     "beekeeper-studio"
     "charles"
     "deskpad"
