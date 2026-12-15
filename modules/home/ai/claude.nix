@@ -222,6 +222,7 @@ in
           "acli *"
           "backlog *"
           "cargo *"
+          "esker *"
           "gh *"
           "git *"
           "hc *"

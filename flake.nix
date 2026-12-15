@@ -50,6 +50,10 @@
       url = "github:jeffutter/scree/v0.11.0";
     };
 
+    esker = {
+      url = "github:jeffutter/esker";
+    };
+
     notectl = {
       url = "github:jeffutter/notectl/v0.15.0";
     };

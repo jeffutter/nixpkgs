@@ -112,6 +112,8 @@ let
   scree = inputs.scree.packages.${pkgs.stdenv.hostPlatform.system}.default;
   scree-skill = inputs.scree.packages.${pkgs.stdenv.hostPlatform.system}.skill;
   scree-herdr-mod = inputs.scree.packages.${pkgs.stdenv.hostPlatform.system}.herdr-mod;
+  esker = inputs.esker.packages.${pkgs.stdenv.hostPlatform.system}.default;
+  esker-skill = inputs.esker.packages.${pkgs.stdenv.hostPlatform.system}.skill;
 in
 
 {
@@ -123,6 +125,7 @@ in
     pkgs.ffmpeg
     cairn
     scree
+    esker
   ];
 
   programs.claude-code.agents = {
@@ -162,6 +165,7 @@ in
     brainstorming = ./skills/brainstorming;
     cairn = "${cairn-skill}";
     scree = "${scree-skill}";
+    explainer = "${esker-skill}";
     character-lora-training = ./skills/character-lora-training;
     diagram-design = "${diagram-design-skill}/skills/diagram-design";
     diff-explanation-core = ./skills/diff-explanation-core;
