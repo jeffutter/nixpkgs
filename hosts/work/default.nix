@@ -9,6 +9,15 @@ in
     ../../modules/common/cachix.nix
   ];
 
+  homebrew.taps = [
+    {
+      name = "cameroncooke/axe";
+      trusted = true;
+    }
+  ];
+
+  homebrew.brews = [ "cameroncooke/axe/axe" ];
+
   homebrew.casks = [
     "balenaetcher"
     "beekeeper-studio"

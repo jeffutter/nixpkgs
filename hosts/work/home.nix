@@ -159,18 +159,33 @@ in
   programs.claude-code.agents = pupAgents;
 
   # jira-axi shells out to acli; confluence-axi and agent-slack keep their tokens
-  # in the keychain. None of them work sandboxed.
+  # in the keychain. None of them work sandboxed. AXe drives the iOS simulator
+  # over CoreSimulator, which the sandbox blocks; simdrive (the ios-sim-drive
+  # skill in ~/claude/pi-ctl) wraps axe, so it needs the same exclusion.
   programs.claude-code.settings.sandbox.excludedCommands = [
     "agent-slack *"
+    "axe *"
     "confluence-axi *"
     "jira-axi *"
+    "simdrive *"
   ];
 
   programs.claude-code.settings.permissions.allow = [
     "Bash(agent-slack *)"
+    "Bash(axe *)"
     "Bash(confluence-axi *)"
     "Bash(jira-axi *)"
+    "Bash(simdrive *)"
   ];
+
+  # Runs the working copy, so edits to the skill scripts need no rebuild.
+  home.file."bin/simdrive" = {
+    executable = true;
+    text = ''
+      #!/bin/sh
+      exec ${pkgs.python3}/bin/python3 "$HOME/claude/pi-ctl/.claude/skills/ios-sim-drive/scripts/simdrive.py" "$@"
+    '';
+  };
 
   programs.claude-code.settings.sandbox.filesystem.allowWrite = [
     "~/theScore/*/.git/**"
