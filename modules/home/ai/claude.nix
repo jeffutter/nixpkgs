@@ -232,6 +232,7 @@ in
             "~/.config/herdr/herdr.sock"
             "~/.local/state/herdr-core/default/default.sock"
             "~/.config/herdr-app/herdr-app.sock"
+            "~/.local/share/cairn/cairn.db.sock"
           ];
         };
       };

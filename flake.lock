@@ -1186,16 +1186,16 @@
         "rust-overlay": "rust-overlay_9"
       },
       "locked": {
-        "lastModified": 1796959589,
-        "narHash": "sha256-12M3XA5Ux4i9noO8mmWY5SVWS62LEnhvynMXJaDZwV4=",
+        "lastModified": 1797440440,
+        "narHash": "sha256-vZT+txsatw7cV97kkAejyBjMwoM+nawcoUzv+ar+0Jo=",
         "owner": "jeffutter",
         "repo": "meethook",
-        "rev": "93c1026c08151f8bd1ea68ed41b5191a28d06621",
+        "rev": "ef4e5ca026a9d1209bb914113160e43314ee27fe",
         "type": "github"
       },
       "original": {
         "owner": "jeffutter",
-        "ref": "v0.6.0-nix",
+        "ref": "v0.6.1-nix",
         "repo": "meethook",
         "type": "github"
       }
