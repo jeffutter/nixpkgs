@@ -24,7 +24,7 @@ in
     persistent-apps = [
       { app = "/System/Applications/Apps.app"; }
       { app = "${homeDir}/Applications/Zen.app"; }
-      { app = "${homeDir}/Applications/Ghostty.app"; }
+      { app = "${homeDir}/Applications/Herdr.app"; }
       { app = "/System/Applications/Messages.app"; }
       { app = "/System/Applications/Mail.app"; }
       { app = "/System/Applications/Calendar.app"; }
