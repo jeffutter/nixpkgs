@@ -19,6 +19,23 @@ let
   jira-axi = pkgs.local.jira-axi;
   confluence-axi = pkgs.local.confluence-axi;
   agent-slack = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.agent-slack;
+  iosSimSkills = {
+    ios-sim-drive = ./skills/ios-sim-drive;
+    ios-sim-record = ./skills/ios-sim-record;
+    ios-sim-compare = ./skills/ios-sim-compare;
+  };
+  # Shared by every wrapper that runs simlib scripts outside the sandbox.
+  iosSimEnv = ''
+    export PYTHONPATH=${
+      lib.concatMapStringsSep ":" (skill: "${skill}/scripts") (lib.attrValues iosSimSkills)
+    }
+    export PATH=${
+      lib.makeBinPath [
+        pkgs.ffmpeg
+        pkgs.tesseract
+      ]
+    }:$PATH
+  '';
 
   # pup captures its embedded Datadog skills (skills/<name>/SKILL.md) and domain
   # subagents (agents/<name>.md) into pup.skills at build time. Wiring the whole
@@ -154,6 +171,7 @@ in
     # Generic, but it drives graphql-document-utils, which only this host installs.
     graphql-query-plan-analysis = ../../modules/home/ai/skills/graphql-query-plan-analysis;
   }
+  // iosSimSkills
   // pupSkills;
 
   programs.claude-code.agents = pupAgents;
@@ -161,13 +179,15 @@ in
   # jira-axi shells out to acli; confluence-axi and agent-slack keep their tokens
   # in the keychain. None of them work sandboxed. AXe drives the iOS simulator
   # over CoreSimulator, which the sandbox blocks; simdrive (the ios-sim-drive
-  # skill in ~/claude/pi-ctl) wraps axe, so it needs the same exclusion.
+  # skill) and sportsbook-sim (pi-ctl's simulator scripts) wrap axe, so they
+  # need the same exclusion.
   programs.claude-code.settings.sandbox.excludedCommands = [
     "agent-slack *"
     "axe *"
     "confluence-axi *"
     "jira-axi *"
     "simdrive *"
+    "sportsbook-sim *"
   ];
 
   programs.claude-code.settings.permissions.allow = [
@@ -176,14 +196,25 @@ in
     "Bash(confluence-axi *)"
     "Bash(jira-axi *)"
     "Bash(simdrive *)"
+    "Bash(sportsbook-sim *)"
   ];
 
-  # Runs the working copy, so edits to the skill scripts need no rebuild.
   home.file."bin/simdrive" = {
     executable = true;
     text = ''
       #!/bin/sh
-      exec ${pkgs.python3}/bin/python3 "$HOME/claude/pi-ctl/.claude/skills/ios-sim-drive/scripts/simdrive.py" "$@"
+      ${iosSimEnv}
+      exec ${pkgs.python3}/bin/python3 ${iosSimSkills.ios-sim-drive}/scripts/simdrive.py "$@"
+    '';
+  };
+
+  # Runs pi-ctl's working copy, so edits to its scripts need no rebuild.
+  home.file."bin/sportsbook-sim" = {
+    executable = true;
+    text = ''
+      #!/bin/sh
+      ${iosSimEnv}
+      exec ${pkgs.python3}/bin/python3 "$HOME/claude/pi-ctl/bin/sportsbook-sim.py" "$@"
     '';
   };
 
