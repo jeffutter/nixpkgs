@@ -8,7 +8,7 @@
 
 # Claude Code skills (pi reads them from ~/.claude/skills too), the CLIs they
 # drive, and the EGM agents. Skills tied to one harness or tool live with it:
-# herdr.nix, pi.nix, claude.nix (talk, worktrunk) and default.nix (moshi, zg).
+# herdr.nix, pi.nix, claude.nix (worktrunk) and default.nix (moshi, zg).
 let
   agent-browser = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.agent-browser;
   agent-slack = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.agent-slack;
