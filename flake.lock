@@ -522,11 +522,11 @@
         "rust-overlay": "rust-overlay_5"
       },
       "locked": {
-        "lastModified": 1797298853,
-        "narHash": "sha256-gnlORq8NYE1pEg3cO+zp1fW8t6/GQ4wch3GsqJwkCKg=",
+        "lastModified": 1797348697,
+        "narHash": "sha256-u/genEKBHaLo5zhxNSlDH/nLdwwfAsi/HUsNuavUqJs=",
         "owner": "jeffutter",
         "repo": "esker",
-        "rev": "e642dcfecb2be92d7f687978619a4c8f8ffd129e",
+        "rev": "a1aa81e625428151f73a2ac49548aa0d28ed092c",
         "type": "github"
       },
       "original": {
