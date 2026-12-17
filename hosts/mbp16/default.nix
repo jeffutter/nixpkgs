@@ -6,6 +6,7 @@ in
 {
   imports = [
     ../../modules/darwin/common.nix
+    ../../modules/darwin/attic-watch-store.nix
     ../../modules/common/cachix.nix
   ];
 
