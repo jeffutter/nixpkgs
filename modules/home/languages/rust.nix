@@ -6,6 +6,7 @@
 {
   home.packages = with pkgs; [
     cargo
+    cargo-clean-all
     cargo-outdated
     clippy
     rust-analyzer

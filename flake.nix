@@ -50,12 +50,16 @@
       url = "github:jeffutter/scree/v0.11.0";
     };
 
+    esker = {
+      url = "github:jeffutter/esker";
+    };
+
     notectl = {
       url = "github:jeffutter/notectl/v0.15.0";
     };
 
     meethook = {
-      url = "github:jeffutter/meethook/v0.5.3";
+      url = "github:jeffutter/meethook/v0.6.1-nix";
     };
 
     herdr = {

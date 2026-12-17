@@ -7,13 +7,12 @@
 }:
 
 # Claude Code: settings, hooks, agents, rules, commands, workflows and the
-# worktrunk and voice-mode integrations. The global context is in default.nix.
+# worktrunk integrations. The global context is in default.nix.
 let
   inherit (pkgs) claude-agent-acp;
   claude-tail = inputs.claude-tail.packages.${pkgs.stdenv.hostPlatform.system}.default;
   moshi-hook = pkgs.local.moshi-hook;
   zvec-grep = pkgs.local.zvec-grep;
-  ttsSpeechSkill = pkgs.local.tts-speech-skill;
   herdr-core = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.herdr-core;
 
   # worktrunk's Claude Code plugin (skills + activity-tracking hooks), lifted
@@ -91,26 +90,6 @@ let
     excludeShellChecks = [ "SC2016" ];
     text = builtins.readFile ./workflows/talus/talus-claude.sh;
   };
-  # Per-session spoken replies: `/talk` toggles it, a UserPromptSubmit hook
-  # adds listening rules, and a Stop hook reads the reply aloud.
-  voiceMode = pkgs.writeShellApplication {
-    name = "voice-mode";
-    runtimeInputs = [
-      pkgs.jq
-      pkgs.gawk
-      pkgs.gnused
-      pkgs.coreutils
-    ];
-    text = ''
-      VOICE_TTS=${ttsSpeechSkill}/scripts/tts
-    ''
-    + builtins.readFile ./hooks/voice-mode.sh;
-  };
-  talkSkill = pkgs.runCommand "talk-skill" { } ''
-    mkdir -p $out
-    substitute ${./skills/talk/SKILL.md} $out/SKILL.md \
-      --replace-fail '@voice-mode@' '${voiceMode}/bin/voice-mode'
-  '';
 
   # Claude Code hooks `moshi-hook install` would normally write into
   # ~/.claude/settings.json itself. The event/matcher/async shape is read back
@@ -222,6 +201,7 @@ in
           "acli *"
           "backlog *"
           "cargo *"
+          "esker *"
           "gh *"
           "git *"
           "hc *"
@@ -252,6 +232,7 @@ in
             "~/.config/herdr/herdr.sock"
             "~/.local/state/herdr-core/default/default.sock"
             "~/.config/herdr-app/herdr-app.sock"
+            "~/.local/share/cairn/cairn.db.sock"
           ];
         };
       };
@@ -398,10 +379,6 @@ in
                 type = "command";
                 command = worktrunkMarkerCommand "🤖";
               }
-              {
-                type = "command";
-                command = "${voiceMode}/bin/voice-mode inject";
-              }
             ];
           }
         ]
@@ -424,10 +401,6 @@ in
               {
                 type = "command";
                 command = worktrunkMarkerCommand "💬";
-              }
-              {
-                type = "command";
-                command = "${voiceMode}/bin/voice-mode speak";
               }
             ];
           }
@@ -582,7 +555,6 @@ in
     };
 
     skills = {
-      talk = "${talkSkill}";
       worktrunk = patchSkill "worktrunk" "${worktrunkPluginRoot}/skills/worktrunk";
       wt-switch-create = "${worktrunkPluginRoot}/skills/wt-switch-create";
     };

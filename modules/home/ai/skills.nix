@@ -8,7 +8,7 @@
 
 # Claude Code skills (pi reads them from ~/.claude/skills too), the CLIs they
 # drive, and the EGM agents. Skills tied to one harness or tool live with it:
-# herdr.nix, pi.nix, claude.nix (talk, worktrunk) and default.nix (moshi, zg).
+# herdr.nix, pi.nix, claude.nix (worktrunk) and default.nix (moshi, zg).
 let
   agent-browser = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.agent-browser;
   agent-slack = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.agent-slack;
@@ -112,6 +112,8 @@ let
   scree = inputs.scree.packages.${pkgs.stdenv.hostPlatform.system}.default;
   scree-skill = inputs.scree.packages.${pkgs.stdenv.hostPlatform.system}.skill;
   scree-herdr-mod = inputs.scree.packages.${pkgs.stdenv.hostPlatform.system}.herdr-mod;
+  esker = inputs.esker.packages.${pkgs.stdenv.hostPlatform.system}.default;
+  esker-skill = inputs.esker.packages.${pkgs.stdenv.hostPlatform.system}.skill;
 in
 
 {
@@ -123,6 +125,7 @@ in
     pkgs.ffmpeg
     cairn
     scree
+    esker
   ];
 
   programs.claude-code.agents = {
@@ -162,6 +165,7 @@ in
     brainstorming = ./skills/brainstorming;
     cairn = "${cairn-skill}";
     scree = "${scree-skill}";
+    esker = "${esker-skill}";
     character-lora-training = ./skills/character-lora-training;
     diagram-design = "${diagram-design-skill}/skills/diagram-design";
     diff-explanation-core = ./skills/diff-explanation-core;
