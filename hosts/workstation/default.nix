@@ -87,5 +87,22 @@
     file
     ripgrep
   ];
+  # Push new store paths to the homelab Attic cache. The token is in
+  # ~/.config/attic/config.toml, written once by `attic login`.
+  systemd.services.attic-watch-store = {
+    description = "Push new store paths to the Attic cache";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "network-online.target" ];
+    wants = [ "network-online.target" ];
+    unitConfig.ConditionPathExists = "/home/jeffutter/.config/attic/config.toml";
+    environment.HOME = "/home/jeffutter";
+    serviceConfig = {
+      User = "jeffutter";
+      ExecStart = "${pkgs.attic-client}/bin/attic watch-store homelab";
+      Restart = "on-failure";
+      RestartSec = "30s";
+    };
+  };
+
   system.stateVersion = "25.05";
 }

@@ -9,7 +9,8 @@
       "https://nix-community.cachix.org"
       "https://colmena.cachix.org"
       "https://cache.numtide.com"
-      # Homelab Attic cache, reachable on the LAN only
+      # Homelab Attic cache: private and LAN only. Needs a pull token in
+      # /etc/nix/netrc: `machine attic.home.jeffutter.com password <token>`
       "https://attic.home.jeffutter.com/homelab"
     ];
 
