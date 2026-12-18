@@ -445,7 +445,7 @@ in
             "text"
             "image"
           ];
-          contextWindow = 196608;
+          contextWindow = 262144;
         }) qwen4Levels;
       };
     };
