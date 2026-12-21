@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+PKG="${HOME}/.config/home-manager/pkgs/baku/default.nix"
+REPO="anomalyco/baku"
+
+echo "Fetching latest baku release..."
+LATEST=$(curl -sfL "https://api.github.com/repos/${REPO}/releases/latest" |
+  sed -n 's/.*"tag_name": *"v\([0-9][0-9.]*\)".*/\1/p')
+
+if [[ -z "$LATEST" ]]; then
+  echo "error: failed to fetch latest release from GitHub" >&2
+  exit 1
+fi
+
+CURRENT=$(grep 'version = ' "$PKG" | head -1 | sed 's/.*"\(.*\)".*/\1/')
+
+echo "Current: $CURRENT  Latest: $LATEST"
+
+if [[ "$LATEST" == "$CURRENT" && "${1:-}" != "--force" ]]; then
+  echo "Already at latest version, nothing to do."
+  exit 0
+fi
+
+# The hash is never printed: DLP tooling flags SRI/sha strings in command output.
+URL="https://github.com/${REPO}/releases/download/v${LATEST}/baku-${LATEST}-darwin-arm64.tar.xz"
+HASH=$(nix store prefetch-file --json "$URL" 2>/dev/null | sed -n 's/.*"hash":"\([^"]*\)".*/\1/p')
+
+if [[ -z "$HASH" ]]; then
+  echo "error: failed to download ${URL}" >&2
+  exit 1
+fi
+
+VERSION="$LATEST" HASH="$HASH" perl -pi -e '
+  s|version = "[^"]+"|version = "$ENV{VERSION}"|;
+  s|hash = "[^"]+"|hash = "$ENV{HASH}"|;
+' "$PKG"
+
+echo "Updated baku: $CURRENT -> $LATEST"

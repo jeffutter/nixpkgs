@@ -17,6 +17,7 @@ in
     ../../modules/home/languages/javascript.nix
     ../../modules/home/ai
     ./filmcraft.nix
+    ./baku.nix
   ];
 
   programs.ssh.extraOptionOverrides.identityFile = "~/.ssh/id_rsa";
