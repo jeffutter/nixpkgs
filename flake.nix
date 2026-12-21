@@ -51,7 +51,7 @@
     };
 
     esker = {
-      url = "github:jeffutter/esker";
+      url = "github:jeffutter/esker/v0.2.1";
     };
 
     notectl = {
