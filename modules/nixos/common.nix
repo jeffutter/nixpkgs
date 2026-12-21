@@ -14,8 +14,8 @@
   # User-Agent looks like a generic bot (nixpkgs fetchurl's default
   # "curl/<ver> Nixpkgs/<ver>" included, and Python's default
   # "python-requests/<ver>" for fetchCargoVendor). Overriding it here
-  # unblocks any crate fetched directly from crates.io (e.g. herdr's
-  # vendored deps). Tracked upstream: rust-lang/crates.io#13482.
+  # unblocks any crate fetched directly from crates.io.
+  # Tracked upstream: rust-lang/crates.io#13482.
   nix.envVars.NIX_CURL_FLAGS = "-A nixpkgs-fetchurl/jeffutter-sadclown.net";
 
   nix.gc = {

@@ -97,7 +97,7 @@ let
   # tracks whatever this binary's template actually emits -- that file can't
   # be mutated at activation time since programs.claude-code owns
   # ~/.claude/settings.json as a read-only Nix store symlink, same constraint
-  # as the herdr hooks below. `command` is rebuilt with a proper Nix
+  # as for any hook an installer would write there. `command` is rebuilt with a proper Nix
   # interpolation rather than kept from the parsed JSON: this Nix keeps
   # store-path context on strings read via readFile, and builtins.fromJSON
   # refuses any string carrying it -- so context is stripped before parsing
@@ -199,13 +199,11 @@ in
       sandbox = {
         excludedCommands = [
           "acli *"
-          "backlog *"
           "cargo *"
           "esker *"
           "gh *"
           "git *"
           "hc *"
-          "herdr *"
           "herdr-app *"
           "mkdir *"
           "nix build *"
@@ -229,7 +227,6 @@ in
           ];
           allowLocalBinding = true;
           allowUnixSockets = [
-            "~/.config/herdr/herdr.sock"
             "~/.local/state/herdr-core/default/default.sock"
             "~/.config/herdr-app/herdr-app.sock"
             "~/.local/share/cairn/cairn.db.sock"
@@ -294,7 +291,6 @@ in
           "Bash(wc *)"
           "Read(/private/tmp/claude-*/**)"
           "Read(/tmp/claude-*/**)"
-          "mcp__backlog"
           "Read(~/.claude/skills/**)"
           "Skill(humanizer)"
           "Skill(skill-creator)"
@@ -436,11 +432,6 @@ in
             hooks = [
               {
                 type = "command";
-                command = "bash '${config.home.homeDirectory}/.claude/hooks/herdr-agent-state.sh' session";
-                timeout = 10;
-              }
-              {
-                type = "command";
                 command = "${herdrSessionLabelHook}/bin/herdr-session-label-hook";
                 timeout = 10;
               }
@@ -478,7 +469,7 @@ in
       blind-reader = ''
         ---
         name: blind-reader
-        description: Independent reader for ralph-backlog-loop. Answers a prompt using only the files it names, with no other context. Started by the workflow script, not by hand.
+        description: Independent reader for ralph-scree-loop. Answers a prompt using only the files it names, with no other context. Started by the workflow script, not by hand.
         tools: Read
         ---
 

@@ -6,14 +6,7 @@
  * dry. Each unit of real work runs in a fresh headless `pi -p` subprocess so no iteration's
  * context leaks into the next (the "Ralph" technique). Only bookkeeping happens here.
  *
- * This is deliberately a *port*, not shared code: `../ralph/index.ts` is the older,
- * backlog.md-based loop, and its worker machinery (transcript liveness watch, exec watchdog)
- * was copied here rather than extracted into a module both import, so churning the
- * production backlog loop carried zero regression risk. If both loops stay in use, extract
- * the common machinery into one file and delete this copy — two copies of a watchdog
- * calibrated against real failures will drift.
- *
- * Where scree differs from backlog.md, the loop gets simpler:
+ * What scree does for the loop:
  *   - Availability is computed by the tracker (`scree next` returns ready, unblocked,
  *     first-among-siblings tickets for the caller's role), so there is no choose step, no
  *     triage, no status promotion, and no gate that second-guesses a planner.
@@ -26,15 +19,18 @@
  *
  * Depends on the user's global skills `scree-execute` and `scree-planner`, on the `scree`
  * CLI, and on the model aliases configured in pi's settings (coding, planning, orchestrator,
- * chat-fast). Unlike the backlog loop it needs no herdr pane: review runs headless too.
+ * chat-fast). Review runs headless too.
  *
- * Headless calls run with `--no-extensions` plus explicit `-e` paths, for the reason spelled
- * out in `../ralph/index.ts`: every globally installed extension reproduces a post-response
- * hang in isolation, while `-e` still loads what a step genuinely needs. Intercom gives
- * workers a way to ping this session with progress; pi-subagents lets a planner fan out
- * research and an executor delegate screenshot reads without paying them into its own
- * context. Both knowingly pay the hang risk, which `TranscriptWatch` makes cheap: it sees the
- * final response land in the worker's transcript and reaps a process that then fails to exit.
+ * Headless calls run with `--no-extensions` plus explicit `-e` paths: `pi -p` intermittently
+ * hangs after printing its response and never exits, and each of ~15 globally loaded
+ * extensions reproduced it in isolation (roughly 1-in-3 to 1-in-2 runs), which points at
+ * something systemic in extension load/teardown, compounding with each one loaded. `-e` still
+ * loads what a step genuinely needs (`--no-extensions` only disables auto-discovery), and
+ * skills are unaffected. Intercom gives workers a way to ping this session with progress;
+ * pi-subagents lets a planner fan out research and an executor delegate screenshot reads
+ * without paying them into its own context. Both knowingly pay the hang risk, which
+ * `TranscriptWatch` makes cheap: it sees the final response land in the worker's transcript
+ * and reaps a process that then fails to exit.
  */
 
 import { createHash, randomUUID } from "node:crypto";
@@ -62,23 +58,50 @@ const DEFAULT_REVIEW_EVERY = 3;
 /** How many available tickets one sweep reports. The loop skips ones it already handled this
  * run, so it needs more than one to find something actionable. */
 const CANDIDATES = 8;
-/** A step that fails this many times in a row (same kind + ticket) stops the loop. Same rule
- * as the backlog loop: repeated identical failure means stop spending budget here, and the
- * reason is whatever the FailureClass says, never a guess. */
+/** A step that fails this many times in a row (same kind + ticket) stops the loop.
+ * Repeated identical failure means stop spending budget here, but the count cannot say why, so
+ * the reason comes from the FailureClass values observed, never a guess. A guessed cause
+ * ("a hung subprocess or broken tool") once sent the reader after a hang when both workers
+ * were actively editing and had hit a liveness timeout. */
 const MAX_CONSECUTIVE_FAILURES = 2;
 
+/* Worker liveness is read from the worker's own transcript, not from anything the worker
+ * chooses to send (see `TranscriptWatch`). These are its limits.
+ *
+ * History: liveness used to be intercom pings, each one resetting a per-phase deadline. That
+ * measured whether the model remembered to ping, not whether it was working. Measured
+ * 2026-10-03 on weasel: all 12 most recent "silent" kills were live workers, ten of them with
+ * a transcript entry under 5 minutes before the kill and none with a ping in the 40 minutes
+ * before it. Across ~250 workers, counting their nested subagents' transcripts, the longest
+ * quiet stretch was 21 minutes and the 99.9th percentile gap 5.4 minutes. */
 const WORKER_POLL_INTERVAL_MS = 15_000;
-/** No new transcript entry anywhere in a worker's tree for this long means it is dead. See
- * `../ralph/index.ts` for the measurement behind the number (99.9th percentile healthy gap
- * 5.4 min across ~250 workers); it is not a guess and changing it needs new data. */
+/** No new transcript entry anywhere in a worker's tree for this long means it is dead: a hung
+ * process, a stalled model stream, or a generation stuck reasoning in circles (pi writes an
+ * assistant message only once it completes, so an endless thinking block writes nothing).
+ * About 1.5x the longest healthy gap observed, see above. */
 const WORKER_IDLE_LIMIT_MS = 30 * 60_000;
-/** Hard wall-clock cap for any worker step, whatever its transcript says. */
+/** Hard wall-clock cap for any worker step, whatever its transcript says: the backstop for a
+ * worker that stays busy without converging in a way the loop detectors do not recognise.
+ * Longest successful steps observed: 163m (plan), 117m (execute). */
 const WORKER_CEILING_MS = 4 * 60 * 60_000;
+/** Tool-call loop detector: the same call (tool name + identical arguments) quickly returning
+ * the same result this many times inside the window, in any one transcript, is a model
+ * spinning, not working. Healthy max observed across ~300 transcripts: 3 identical calls
+ * within any 20-call span. Only calls that return within LOOP_FAST_CALL_MS count, so a
+ * deliberate poll that sleeps between checks never looks like a loop. The thresholds are
+ * calibrated from one worker model. */
 const LOOP_REPEAT_LIMIT = 8;
 const LOOP_REPEAT_WINDOW_MS = 15 * 60_000;
 const LOOP_FAST_CALL_MS = 30_000;
+/** Reasoning-loop detector: this many consecutive responses cut off at the output token limit
+ * (stopReason "length") in one transcript. Healthy runs: 2 such responses across ~8,000. */
 const LOOP_LENGTH_STOP_LIMIT = 3;
+/** After the worker's top-level transcript records its final response (stopReason "stop"),
+ * the process should exit within seconds. Past this grace with no further activity, it has hit
+ * the post-response hang (see file header) and is reaped as a success. */
 const FINISHED_EXIT_GRACE_MS = 2 * 60_000;
+/** How long after aborting a worker we wait for `pi.exec` to return before giving up on it.
+ * See `execCapture`. */
 const WATCHDOG_GRACE_MS = 30_000;
 /** Budget for a short scree CLI call. These are local sqlite reads; anything slower means the
  * database is locked by another session and waiting is better than piling up. */
@@ -87,7 +110,7 @@ const CLI_TIMEOUT_MS = 30_000;
 const SWEEP_TIMEOUT_MS = 60_000;
 
 /** Path assumptions: wherever these packages currently resolve. May need updating if
- * `pi update` changes the install layout — same assumption the backlog loop makes. */
+ * `pi update` changes the install layout. */
 const PI_INTERCOM_EXTENSION = join(
   homedir(),
   ".pi/agent/npm/node_modules/pi-intercom/index.ts",
@@ -214,7 +237,7 @@ type TicketView = {
 
 /**
  * One directory per project under ~/.pi/agent/ralph-scree/, namespaced by absolute path with
- * every separator replaced by "-" — the convention the backlog loop and Claude Code itself
+ * every separator replaced by "-" — the convention Claude Code itself
  * use, so a project's ralph, ralph-scree and Claude state sit under matching names. Outside
  * the working tree on purpose: a project-local `.pi/ralph/` showed up as untracked cruft in
  * every repo the loop touched.
@@ -354,8 +377,7 @@ async function showTicket(
 }
 
 /** One sweep of the board, all of it CLI: what is available here, how much is left in each
- * bucket, and who is waiting. No model in the loop — the backlog version pays a "state agent"
- * for this because it had to parse prose task lists; scree answers in JSON. */
+ * bucket, and who is waiting. No model in the loop: scree answers in JSON. */
 async function sweep(pi: ExtensionAPI, cwd: string): Promise<Sweep | undefined> {
   const next = await screeJson(pi, cwd, ["next", "--limit", String(CANDIDATES)]);
   if (!next) return undefined;
@@ -420,12 +442,6 @@ function pickAction(
 
 // --- Worker execution machinery ---------------------------------------------
 
-/**
- * Grace on top of the caller's timeout before giving up on `pi.exec()` entirely. Documented
- * at length in `../ralph/index.ts`: `pi.exec`'s own timeout does not reliably kill the
- * process, so we also abort on our own signal and race a watchdog so a wedged exec can never
- * block forward progress. Copied verbatim because the failure it guards against is unchanged.
- */
 function classifyExecFailure(
   raced: ExecResult,
   verdict: WatchVerdict | undefined,
@@ -436,6 +452,15 @@ function classifyExecFailure(
   return "exit";
 }
 
+/**
+ * `pi.exec` with a guarantee that it returns. Its own `timeout` does not reliably kill the
+ * process (timed-out `pi -p` subprocesses were found alive hours later), so we also abort on
+ * our own AbortSignal at the same deadline, and race a watchdog timer so a wedged exec can
+ * never block the loop. A process that survives both is left orphaned and ignored.
+ *
+ * `opts.watch` (see TranscriptWatch) is polled every WORKER_POLL_INTERVAL_MS. A verdict aborts
+ * the process at once, with the same watchdog guarantee; `timeout` stays the hard ceiling.
+ */
 async function execCapture(
   pi: ExtensionAPI,
   cmd: string,
@@ -527,8 +552,11 @@ function fingerprint(value: string): string {
  * Nothing depends on the worker model cooperating. Verdicts: `silent` (nothing in the tree
  * moved for WORKER_IDLE_LIMIT_MS), `looping` (the same quick call returning the same result
  * LOOP_REPEAT_LIMIT times in the window, or consecutive token-limit cutoffs), `finished` (the
- * final response is on disk and the process still has not exited). Ported from
- * `../ralph/index.ts`; see there for the measurements behind the thresholds. */
+ * final response is on disk and the process still has not exited).
+ * A looping model keeps the transcript growing, so growth alone cannot prove progress.
+ * Activity is file mtime, so any write counts. `check()` never throws: an unreadable file or
+ * malformed line is skipped, which errs toward keeping the worker alive until
+ * WORKER_CEILING_MS. */
 class TranscriptWatch {
   lastActivityAt = Date.now();
   finalText: string | undefined;
@@ -722,8 +750,7 @@ function formatDuration(ms: number): string {
 }
 
 /**
- * Standing instructions for the long-running workers. Two jobs, both copied in spirit from
- * the backlog loop: progress pings so a person watching this session can follow along, and
+ * Standing instructions for the long-running workers. Two jobs: progress pings so a person watching this session can follow along, and
  * foreground-command discipline, the one liveness rule a worker can still break — a command
  * blocking in the foreground writes nothing to the transcript, so a long enough one is
  * indistinguishable from a hang.

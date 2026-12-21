@@ -191,7 +191,6 @@ in
     maintainer-review = ./skills/maintainer-review;
     pr-preflight = ./skills/pr-preflight;
     rebase = ./skills/rebase;
-    review-pi-work = ./skills/review-pi-work;
     skill-critic = ./skills/skill-critic;
     software-design = ./skills/software-design;
     stop-slop = "${stop-slop}";
