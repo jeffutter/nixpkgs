@@ -6,12 +6,11 @@
   ...
 }:
 
-# herdr, herdr-core, herdr-app and herdr-automations: packages, config, the
+# herdr-core, herdr-app and herdr-automations: packages, config, the
 # herdr-app mods and keymap, the scheduler service, and the agent integrations.
 let
   cairn-herdr-mod = inputs.cairn.packages.${pkgs.stdenv.hostPlatform.system}.herdr-mod;
   scree-herdr-mod = inputs.scree.packages.${pkgs.stdenv.hostPlatform.system}.herdr-mod;
-  herdr = inputs.herdr.packages.${pkgs.stdenv.hostPlatform.system}.default;
   herdr-core = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.herdr-core;
   herdr-app = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.herdr-app;
   # herdr-automations runs as the login service below instead of `herdr-automations service
@@ -60,83 +59,7 @@ let
     HERDR_PLUGIN_CONFIG_DIR = herdrAutomationsConfigDir;
     HERDR_PLUGIN_STATE_DIR = herdrAutomationsStateDir;
   };
-  herdrConfig = {
-    onboarding = false;
-    theme = {
-      name = "tokyo-night";
-      auto_switch = false;
-    };
-    ui = {
-      agent_panel_sort = "priority";
-      show_agent_labels_on_pane_borders = true;
-      toast.delivery = "herdr";
-    };
-    keys = {
-      prefix = "ctrl+a";
-      # open_worktree = "prefix+shift+o";
-      # remove_worktree = "prefix+alt+d";
-      focus_agent = "prefix+shift+1..9";
-      previous_agent = "prefix+<";
-      next_agent = "prefix+>";
-      next_workspace = "prefix+]";
-      previous_workspace = "prefix+[";
-      focus_pane_left = "prefix+left";
-      focus_pane_down = "prefix+down";
-      focus_pane_up = "prefix+up";
-      focus_pane_right = "prefix+right";
-      command = [
-        {
-          # open in a split beside your work
-          key = "prefix+f";
-          type = "shell";
-          command = "herdr plugin action invoke open-file-viewer --plugin herdr-file-viewer";
-          description = "File Vewer: Open";
-        }
-        {
-          # ...or in its own tab
-          key = "prefix+shift+f";
-          type = "shell";
-          command = "herdr plugin action invoke open-file-viewer-tab --plugin herdr-file-viewer";
-          description = "File Vewer: Open Tab";
-        }
-        {
-          # temporary pane; closes when hunk exits
-          key = "cmd+r";
-          type = "pane";
-          command = "hunk diff";
-          description = "Hunk: review working tree changes";
-        }
-        {
-          # override herdr's built-in "new worktree" key with worktrunk's
-          # default-branch switch/create picker
-          key = "prefix+shift+g";
-          type = "plugin_action";
-          command = "worktrunk.open";
-          description = "Worktree: switch / create from default branch";
-        }
-        {
-          key = "prefix+shift+o";
-          type = "plugin_action";
-          command = "worktrunk.open";
-          description = "Worktree: open existing or create from default branch";
-        }
-        {
-          key = "prefix+shift+c";
-          type = "plugin_action";
-          command = "worktrunk.open-current";
-          description = "Worktree: switch / create from current branch";
-        }
-        {
-          key = "prefix+shift+e";
-          type = "plugin_action";
-          command = "worktrunk.remove";
-          description = "Worktree: remove";
-        }
-      ];
-    };
-  };
-
-  # herdr-app (the desktop app) reads ~/.config/herdr-app, not herdr's config.toml.
+  # herdr-app (the desktop app) reads ~/.config/herdr-app.
   # An action is { command, args }, { overlay } (opened with the space and folder), or { keys }.
   herdrAppCommand = command: args: { inherit command args; };
   # Sizes match the shipped new-menu and menu mods' worktree dialogs.
@@ -159,7 +82,7 @@ let
     };
   };
   # What ctrl-a then <key> does, keyed by the typed character or, for keys that type none, the
-  # keystroke. Old herdr's built-in prefix defaults with a herdr-app command, then config.toml binds.
+  # keystroke. A tmux-style prefix map of herdr-app commands.
   # `section` and `label` feed the ctrl-a ? panel in list order; one row per `group` or label.
   herdrAppPrefixList =
     let
@@ -456,21 +379,10 @@ let
       base07
     ];
   };
-  # `herdr --skill` prints herdr's bundled agent skill file and is the
-  # documented extraction point for this (see `herdr --help`); prefer it over
-  # reading the skill file out of the source tree directly, since that
-  # in-tree path has already moved once across herdr releases (root
-  # SKILL.md -> skills/herdr/SKILL.md as of v0.8.0) while the CLI flag is a
-  # stable contract.
-  herdr-skill = pkgs.runCommand "herdr-skill" { } ''
-    mkdir -p $out
-    ${herdr}/bin/herdr --skill > $out/SKILL.md
-  '';
 in
 
 {
   home.packages = [
-    herdr
     herdr-app
     herdr-core
     herdr-automations
@@ -481,8 +393,6 @@ in
     herdrAppModFiles
     // herdrAppCloneFiles
     // {
-      "herdr/config.toml".source = (pkgs.formats.toml { }).generate "herdr-config.toml" herdrConfig;
-
       "herdr-app/keys.json" = {
         text = builtins.toJSON herdrAppKeys;
         force = true;
@@ -536,7 +446,7 @@ in
   '';
 
   # The herdr-app panel and agents edit automations.yaml, so it is seeded once, not linked.
-  # Without `backend: hc` runs would start in the herdr TUI server instead of the app.
+  # Without `backend: hc` runs would not start in the app.
   home.activation.herdrAutomationsConfig = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     file=${lib.escapeShellArg "${herdrAutomationsConfigDir}/automations.yaml"}
     if [ ! -e "$file" ]; then
@@ -575,21 +485,6 @@ in
     Install.WantedBy = [ "default.target" ];
   };
 
-  # `herdr integration install pi`/`claude` would normally drop these files
-  # itself and (for claude) rewrite settings.json to add the SessionStart
-  # hook below. That rewrite can't run here since programs.claude-code owns
-  # settings.json as a read-only Nix store symlink, so both halves are
-  # reproduced declaratively instead: the asset files come straight from
-  # herdr's source tree (kept in sync by bumping the herdr flake input), and
-  # the hook wiring lives alongside our other SessionStart hooks below.
-  home.file.".pi/agent/extensions/herdr-agent-state.ts".source =
-    "${inputs.herdr}/src/integration/assets/pi/herdr-agent-state.ts";
-
-  home.file.".claude/hooks/herdr-agent-state.sh" = {
-    source = "${inputs.herdr}/src/integration/assets/claude/herdr-agent-state.sh";
-    executable = true;
-  };
-
   # herdr-core worker templates (`hc templates`). Each fixes the program, model and
   # permission mode, so a caller such as the pipecat-herdr voice agent picks a name and
   # supplies only the task.
@@ -601,7 +496,6 @@ in
     ./herdr-core-templates/claude-plan.md;
 
   programs.claude-code.skills = {
-    herdr = "${herdr-skill}";
     herdr-core = "${herdr-core}/share/skills/herdr-core/herdr-core";
     herdr-automations = "${herdr-automations}/share/skills/herdr-automations";
   };

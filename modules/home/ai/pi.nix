@@ -121,8 +121,8 @@ in
     pi-acp
   ];
 
-  # moshi-hook's pi extension: same "reproduced declaratively" situation as
-  # herdr above, except there's no source tree to point at -- the file is
+  # moshi-hook's pi extension: same its installer can't run here, so it is
+  # reproduced declaratively. There's no source tree to point at -- the file is
   # rendered by the moshi-hook binary itself, so it's captured at build time
   # instead (see pkgs/moshi-hook's passthru.agentConfigs). The corresponding
   # Claude Code hooks are spliced into programs.claude-code.settings.hooks
@@ -130,10 +130,7 @@ in
   home.file.".pi/agent/extensions/moshi-hooks.ts".source =
     "${moshi-hook.passthru.agentConfigs}/pi-extension.ts";
 
-  # ralph-scree: the scree inner loop (`/ralph-scree`), the tracker-port of the backlog loop
-  # above. Deliberately its own copy of the worker/liveness machinery rather than shared code,
-  # so porting carried no risk to the running backlog loop; consolidate the two watchdogs if
-  # both stay in use (see the file header).
+  # ralph-scree: the scree inner loop (`/ralph-scree`). See the file header.
   home.file.".pi/agent/extensions/ralph-scree/index.ts".source = ./pi-extensions/ralph-scree/index.ts;
 
   # talus: the outer loop around ralph-scree (`/talus SCR-1 SCR-2 --concurrency 2`). For each
@@ -153,8 +150,7 @@ in
   home.file.".pi/agent/extensions/herdr-session-label.ts".source =
     ./pi-extensions/herdr-session-label.ts;
 
-  # clear-alias: aliases /clear to /new. Same "promoted to load globally"
-  # situation as ralph above -- source lives at ./pi-extensions/clear-alias.ts
+  # clear-alias: aliases /clear to /new. Promoted to load globally: source lives at ./pi-extensions/clear-alias.ts
   # and is edited in place in this repo going forward.
   home.file.".pi/agent/extensions/clear-alias.ts".source = ./pi-extensions/clear-alias.ts;
 
@@ -173,8 +169,7 @@ in
       (builtins.readFile ./pi-extensions/thinking-router.ts);
 
   # command-history: cross-session command history for pi's editor (up/down
-  # arrow recall across sessions), mirroring Claude Code's behavior. Same
-  # "promoted to load globally" situation as ralph above -- source lives at
+  # arrow recall across sessions), mirroring Claude Code's behavior. Source lives at
   # ./pi-extensions/command-history and is edited in place in this repo
   # going forward. Its state (command-history.json) is written to
   # ~/.pi/agent/, not anywhere under this store path, so this symlink being
@@ -192,7 +187,7 @@ in
 
   # pi-lens: disable lazy tool activation so ast_grep_* and lsp_navigation are
   # active from the first turn instead of requiring a pi_lens_activate_tools
-  # call. Headless ralph workers never make that call, so on the default lazy
+  # call. Headless ralph-scree workers never make that call, so on the default lazy
   # setting these tools go entirely unused and workers fall back to blind
   # whole-file reads on large source files. Costs a slightly longer tool list
   # every turn in exchange for the tools actually being reachable.
@@ -218,17 +213,14 @@ in
   };
 
   # pi-intercom: inboundTrigger defaults to "always", meaning every message a
-  # headless ralph worker sends via intercom hands whichever session receives it a
+  # headless ralph-scree worker sends via intercom hands whichever session receives it a
   # brand-new agent turn -- not an inert transcript entry the orchestrator can read
-  # and move past. Ralph's whole "don't reply to workers" system-prompt guidance
-  # (pi-extensions/ralph/index.ts, ORCHESTRATOR_ROLE_GUIDANCE) assumes the opposite:
-  # a routine ping sits in context for the next real turn and never starts one of
+  # and move past. A routine progress ping should sit in context for the next real turn and never start one of
   # its own. Confirmed live 2026-09-24: with this key missing from
   # ~/.pi/agent/intercom/config.json (silently falling back to "always"), the
   # orchestrator was handed a fresh turn on every worker ping and, faced with a
   # message addressed to it, went and investigated the worker's ticket in parallel
-  # and replied with unsolicited findings -- both of which the system prompt
-  # explicitly says not to do. No amount of prompt wording fixes a model that is
+  # and replied with unsolicited findings. No amount of prompt wording fixes a model that is
   # being given a turn expressly because a message just arrived for it; "replies"
   # stops a routine `send` ping from ever reaching that point. Declared here rather
   # than left as the hand-edited file it was, so a fresh machine doesn't silently

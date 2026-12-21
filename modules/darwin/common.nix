@@ -145,8 +145,8 @@ in
   # User-Agent looks like a generic bot (nixpkgs fetchurl's default
   # "curl/<ver> Nixpkgs/<ver>" included, and Python's default
   # "python-requests/<ver>" for fetchCargoVendor). Overriding it here
-  # unblocks any crate fetched directly from crates.io (e.g. herdr's
-  # vendored deps). Tracked upstream: rust-lang/crates.io#13482.
+  # unblocks any crate fetched directly from crates.io.
+  # Tracked upstream: rust-lang/crates.io#13482.
   nix.envVars.NIX_CURL_FLAGS = "-A nixpkgs-fetchurl/jeffutter-sadclown.net";
 
   nix.gc = {
@@ -191,7 +191,7 @@ in
   # Remote Login (SSH), Apple's built-in sshd
   services.openssh.enable = true;
 
-  # Keep this box awake while on AC -- it's accessed remotely via mosh/herdr,
+  # Keep this box awake while on AC -- it's accessed remotely via mosh,
   # and idling into Power Nap breaks new outbound TCP connections mid-session
   # (even though the mosh UDP session survives).
   system.activationScripts.postActivation.text = ''

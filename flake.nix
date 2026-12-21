@@ -62,10 +62,6 @@
       url = "github:jeffutter/meethook/v0.6.1-nix";
     };
 
-    herdr = {
-      url = "github:ogulcancelik/herdr/v0.9.5";
-    };
-
     zen-browser = {
       url = "github:0xc000022070/zen-browser-flake";
       inputs.nixpkgs.follows = "nixpkgs";
