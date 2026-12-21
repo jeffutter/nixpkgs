@@ -94,7 +94,7 @@ Fixed values:
 
 ## 5. Merge and verify the findings
 
-1. Merge findings from different reviewers that describe the same defect. Keep every reviewer ID in the merged finding.
+1. Merge findings from different reviewers that describe the same defect. Keep the clearest scenario and code. Keep the strongest basis, in this order: `decision`, `doc`, `code`, `preference`, `judgment`. Keep every `Assumes` claim.
 2. Number the merged findings `F1`, `F2`, ... in tier order: must, then should, then optional.
 3. Group the must findings. With 10 or fewer, make one group per finding. With more than 10, make one group per file.
 4. Call one Agent per group with `model: "sonnet"`, all in one message, with this prompt:
@@ -127,27 +127,27 @@ Fixed values:
 4. Collect the "Questions for the author" and "Questions for the maintainer" from every findings file.
    - Drop each question that `WORK/context.md` already answers.
    - Drop each question whose answer changes no tier and not the verdict.
+   - Drop each finding and question that a "Decisions" entry in `WORK/context-file.md` already settles.
    - Merge duplicates. Number author questions `Q1`, `Q2`, ... and maintainer questions `D1`, `D2`, ....
    - When `SELF` is yes, the user is the author: answer each author question that the diff, the log or `WORK/pr.md` settles, and drop it. Keep the rest as `Q` items addressed to the user.
+   - Give each `D` question context, options with a concrete example each, and a recommendation, as the template shows. Write the missing parts yourself when a reviewer left them out. Give each `Q` question its quoted source.
 5. Fill the template from `WORK/pr.md`, `WORK/context.md`, the findings files, the verifier results and the figures. Write in the maintainer's voice: direct, first person plural for the project ("we would own this"). Write the result to `WORK/report.md`.
+   - Copy each finding's code excerpt into its card. Before you copy it, read the cited lines in `WORK/src/` and check that the excerpt matches them.
+   - Keep at most 5 optional findings, highest confidence first. Leave the rest out of the report and give their count.
 6. If `cairn` is in your list of available skills, read `SKILL/references/cairn.md` and publish `WORK/report.md`.
 
 ## 8. Brief the maintainer
 
-Write the briefing in chat. The maintainer triages from it, so it must stand alone. Follow this order:
+Write the briefing in chat. It is the report's decision sheet, the part above the `---` line, so the maintainer can triage without opening the report. Follow this order:
 
 1. One line: "Compared against `PARENT` (<reason>). Rerun with `--base <ref>` if that is wrong."
-2. What the change does: 3-6 sentences in plain words. Say what was true before, what is true after, and why the author wants it. Name the PR's place in its stack when there is one.
-3. The verdict, and 2-4 sentences on why.
-4. A table of all findings: `F` number, tier, category, and a title in plain words. The category is the plain words for the finding's dimension code from `SKILL/references/agents/findings-format.md`, for example "tests" for TST. Add "(your preference)" when the finding's Source is the reviewer file.
-5. For each must and should finding, a short block:
-   - The title.
-   - Background: the concept the reader needs, from the finding's Background field.
-   - The problem and its effect on the project, in 1-3 sentences.
-   - The fix, in one sentence.
-   - "Resolved later in #N" when a later PR fixes it.
-6. Open questions: list `Q` and `D` items in one line each, with the findings each one affects. Say that answering them is optional. When `SELF` is yes, say that you wrote this change, so the `Q` items are for you too.
-7. Next steps, one line each:
+2. The verdict, and 1-2 sentences on why.
+3. What the change does: 3-6 sentences in plain words. Name the PR's place in its stack when there is one.
+4. "Decide": each `D` item in full, with its context, options with examples, and recommendation.
+5. "Check these assumptions": copied from the report.
+6. "Will send": for each must and should finding, one line with its `F` number, title, basis, and the scenario in one sentence. Then each `Q` item in one line. When `SELF` is yes, say that you wrote this change, so the `Q` items are for you too.
+7. One line with the count of optional findings, and "see the report".
+8. Next steps, one line each:
    - The report path `WORK/report.md`, and the cairn link when step 7.6 published it.
    - Answer a `D` question to change tiers, or tell me which findings to dismiss.
    - When `SELF` is no: `/maintainer-review comment <target> F1 F4 Q2` drafts a PR review with the chosen items as inline comments.
@@ -159,7 +159,10 @@ Use `F`, `Q` and `D` numbers only. Leave reviewer IDs (`COR-2`) and dimension co
 
 Run this section only when the user answers a `D` question, dismisses findings, or agrees with you on a different design.
 
-1. Change the affected findings' tiers, or set `Status: dismissed` with the user's reason.
+1. For each answer, make only these edits:
+   - The finding: change its tier, fix or code when the answer changes them, or set its status to `dismissed` and move it to the "Dismissed" list. Never write the answer's history into the card.
+   - "Direction decisions": one dated line with the answer.
+   - The decision sheet: remove the answered `D` item or assumption line, and update the finding's row in "Will send".
 2. When the agreed answer replaces the PR's approach, not only fixes it:
    - Write one must finding for the rework. Its Fix states the agreed design.
    - Sort every other finding against that design. Move a finding that the rework makes moot into "Why we ask for the rework", with no tier. Turn a finding that still applies into an acceptance criterion of the rework finding, with its fix rewritten for the new design.
@@ -178,7 +181,7 @@ Apply these changes when step 1.6 found an earlier `WORK/report.md`.
    - If the command fails because the hash is gone (the contributor force-pushed), skip this file. Review the full change, and say so in the report header.
    - Otherwise run `git diff --no-ext-diff --numstat --output=WORK/since-last-numstat.txt <that hash> HEAD`, then `python3 -I SKILL/scripts/triage.py WORK WORK/since-last-numstat.txt`. Its result replaces the one from step 2.7: a small follow-up push gets the light review even when the whole change is large.
 4. Append this sentence to each reviewer prompt in step 4.2 or 11.1: "Earlier findings are in WORK/report-<hash>.md and the changes since then are in WORK/since-last.patch. Focus on those changes, use the full tree for context, and say for each earlier finding whether it is resolved, still open, or changed."
-5. Carry each earlier finding with `Status: dismissed` or `Status: posted` into the new report with that status. Drop a reviewer's new finding when it repeats a dismissed one.
+5. Carry each earlier finding with status `dismissed` or `posted` into the new report with that status. Drop a reviewer's new finding when it repeats a dismissed one.
 6. Fill the "Since last review" section of the template.
 
 ## 11. Light review
@@ -195,4 +198,4 @@ Run this section when step 2.7 chose it. It replaces sections 3 to 6 with one re
    - Run step 4.4 for tests. Read `Gate: PASS` from `WORK/findings-LITE.md`.
    - Run section 5. Number the findings without merging.
    - Skip section 6.
-   - Run sections 7 and 8 with these changes. There is no `WORK/context.md`: take the facts from `WORK/context-file.md` and `WORK/triage.md`. Put `Mode: light (<hand-written lines> lines), rerun with --full for all reviewers.` in the report header and in the first briefing line. Leave out "Outlook" and "Split proposal". With no findings, the briefing is the first line, what the change does, and the verdict.
+   - Run sections 7 and 8 with these changes. There is no `WORK/context.md`: take the facts from `WORK/context-file.md` and `WORK/triage.md`. Put `Mode: light (<hand-written lines> lines), rerun with --full for all reviewers.` in the report header and in the first briefing line. Leave out "Outlook" and "Split proposal". With no findings, the briefing is the first line, the verdict, and what the change does.

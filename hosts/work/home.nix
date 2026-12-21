@@ -180,7 +180,10 @@ in
   # in the keychain. None of them work sandboxed. AXe drives the iOS simulator
   # over CoreSimulator, which the sandbox blocks; simdrive (the ios-sim-drive
   # skill) and sportsbook-sim (pi-ctl's simulator scripts) wrap axe, so they
-  # need the same exclusion.
+  # need the same exclusion. xcodebuild and SwiftPM nest their own sandbox-exec,
+  # fetch private packages over SSH and talk to CoreSimulator. videowright render
+  # launches headless Chromium, which dies sandboxed (mach port rendezvous denied),
+  # and videowright dev's Vite watcher misses file changes when sandboxed.
   programs.claude-code.settings.sandbox.excludedCommands = [
     "agent-slack *"
     "axe *"
@@ -188,6 +191,11 @@ in
     "jira-axi *"
     "simdrive *"
     "sportsbook-sim *"
+    "swift build *"
+    "swift package *"
+    "swift test *"
+    "videowright *"
+    "xcodebuild *"
   ];
 
   programs.claude-code.settings.permissions.allow = [
@@ -197,6 +205,10 @@ in
     "Bash(jira-axi *)"
     "Bash(simdrive *)"
     "Bash(sportsbook-sim *)"
+    "Bash(swift build *)"
+    "Bash(swift package *)"
+    "Bash(swift test *)"
+    "Bash(xcodebuild *)"
   ];
 
   home.file."bin/simdrive" = {

@@ -2,71 +2,96 @@
 
 Fill every `<...>`. Leave out a section marked "(if any)" when it has no content. Use the `F`, `Q` and `D` numbers from review step 7.
 
-```markdown
+The report has two parts. Everything above the `---` line is the decision sheet: the maintainer must be able to stop reading there and still know what to decide and what goes to the author. Everything below it is reference.
+
+Rules for the whole report:
+
+- Status is one word: `open`, `dismissed` or `posted`. Never add a reason or history to it. A reason goes once, as a dated line under "Direction decisions" or in the "Dismissed" list.
+- Each fact appears once. The decision sheet points to a finding by `F` number and does not repeat the card.
+- Show code as fenced blocks copied from the tree, not as quoted fragments.
+
+````markdown
 # Maintainer review: <PR title or branch>
 
-<URL or branch> by <author> - compared against `PARENT` (<reason>) - `BASE` <short hash> .. `HEAD` <short hash> - <date>
-Context file: <present | missing - see Assumptions>. Reviewer file: <present | none>. Models: <model per agent>.
+<URL or branch> by <author> · vs `PARENT` (<reason>) · `BASE` <short hash> .. `HEAD` <short hash> · <date> · security gate <PASS | FAIL>
+
+## Verdict: <Merge | Merge after changes | Needs direction decision | Decline>
+<1-2 sentences: why, in our voice. For Decline: what we would accept instead.>
 
 ## What this change does
 <3-6 sentences in plain words: what was true before, what is true after, and why the author wants it.>
 
-To do this, the change:
 - <each main mechanism, one line each>
 
 <Stack: this PR's position, and what the later PRs change. Omit for a single PR.>
 
-## Verdict: <Merge | Merge after changes | Needs direction decision | Decline>
-<2-4 sentences: why, in our voice. For Decline: what we would accept instead.>
-
-## Security gate: <PASS | FAIL>
+## Security gate failures (if any)
 <When FAIL: each security must finding, one line each, with its F number. Say "Do not check out or run this branch" when a finding involves code that runs on checkout, install, build or CI.>
 
-## Index
-| # | Tier | Category | Finding | Resolved later |
-|---|---|---|---|---|
-| F1 | must | <dimension in plain words, "(your preference)" when Source is the reviewer file> | <title in plain words> | <#N or blank> |
+## Decide (if any)
+### D1: <question in plain words>
+<Context: 1-3 sentences on the mechanism the choice is about, with `path:line`.>
 
-Tiers: must blocks the merge; should is fixed before merge unless we accept it; optional the contributor may skip.
+- **A. <option>**: <what happens, with one concrete example>
+- **B. <option>**: <...>
+
+Recommend <letter>: <one-sentence reason>. Affects: <F numbers>.
+
+## Check these assumptions (if any)
+<Each finding whose `Assumes` is not "none", and each finding with basis `judgment`. One line each.>
+- F<n> assumes <claim>. If that is wrong, F<n> <is dismissed | becomes optional | changes to ...>.
+- F<n> is reviewer judgment, with no written rule: <one-line claim>.
+
+## Will send
+| # | Tier | Finding | Basis | Status |
+|---|---|---|---|---|
+| F1 | should | <title> | <doc / decision / code / preference / judgment> | open |
+| Q1 | question | <one-line question> | | open |
+
+## Questions for the author (if any)
+- Q1: > "<quoted text>" (<where, who; "author's own comment, no reply" when so>). <question>. Affects: <F numbers>.
 
 ## Split proposal (if any)
 <PRs in merge order, files in each, dependencies between them.>
 
-## Open questions (if any)
-Answering them is optional. Each one names the findings it would change.
-- Q1 (for the author): <question>. Affects: <F numbers>. If <answer>, <F> becomes <tier>.
-- D1 (for us): <direction question>. Affects: <F numbers>.
+---
 
-## Direction decisions
-<Decisions this change makes for the project that the docs had not made. For each: the decision, what it precludes, and the answer from review section 9 or "open".>
+## Findings
+<Must, then should, in F order. One card each.>
 
-## Outlook
-- Commits the project to: <...>
-- Makes easy: <...>
-- Makes hard: <...>
-- New ownership burden: <...>
+### F1: <title that states the effect>
+<Scenario: 1-3 sentences.>
 
-## Must fix
-### F1: <title in plain words>
-- Status: open
-- Raised by: <reviewer names, for example correctness, maintainability> - Source: <project | reviewer file> - Dimension: <code> - Confidence: <high | medium | low> - Verified: <yes | not verified>
-- Background: <...>
-- Evidence: `path:line` - "<quote>"
-- Anchor: `path:line` or none
-- Problem: <...>
-- Long-term effect: <...>
-- Fix: <...>
-- Resolved later: <#N and evidence, or omit>
+<Context: 1-3 sentences, when the finding has one.>
+
+```<language>
+// <path>:<first>-<last>
+<real lines>
+```
+
+**Fix:** <one sentence, or a sketch marked "untested".>
+
+`<tier> · <category in plain words> · basis: <basis> · <verified | not verified> · anchor <path:line | none> · <status>`
+<"Resolved later in #N - <evidence>" when a later PR fixes it.>
 <figure, if any: ![<alt text>](fig-<n>.png)>
 
 ## Why we ask for the rework (if any)
-<Only after review section 9 step 2. Findings that the rework makes moot, one short block each, with no tier and no Status. They explain the rework to the author.>
+<Only after review section 9 step 2. Findings that the rework makes moot, one line each. They explain the rework to the author.>
 
-## Should fix
-<same layout>
+## Optional (if any)
+<At most 5, highest confidence first. Leave the rest out and give their count in one line.>
+| # | Finding | Basis | Fix |
+|---|---|---|---|
+| F<n> | <title> | <basis> | <one line> |
 
-## Optional
-<same layout, Background and Long-term effect may be omitted>
+## Dismissed (if any)
+- F<n> <title> - <one-line reason, or "see Direction decisions">
+
+## Direction decisions
+<Decisions this change makes for the project that the docs had not made, one line each: the decision, then "answered <date>" or "open".>
+
+## Outlook
+<At most 3 bullets: what this commits the project to, and what it makes hard.>
 
 ## Since last review (if any)
 | Earlier finding | Now |
@@ -80,8 +105,5 @@ Answering them is optional. Each one names the findings it would change.
 - <title> - <verifier's reason>
 
 ## Assumptions (if any)
-<From WORK/context.md "Assumptions", when the context file is missing.>
-
-## Dimension codes
-SEC security, DEP dependencies and licensing, COR correctness, CMP completeness, TST tests, QUA quality and simplicity, RED readability, CON consistency with existing patterns, MNT maintainability, API public surface and compatibility, OWN ownership, RSK long-term risk, FIT intent and scope fit, OPS operational cost and rollout, DOC docs and changelog, HYG PR hygiene, GEN generated code consistency.
-```
+<One line each, from WORK/context.md "Assumptions", when the context file is missing.>
+````

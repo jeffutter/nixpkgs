@@ -58,6 +58,7 @@ in
     ./claude.nix
     ./herdr.nix
     ./pi.nix
+    ./review-spawner.nix
     ./skills.nix
   ];
 
