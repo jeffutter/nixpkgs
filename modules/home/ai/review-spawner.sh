@@ -1,7 +1,6 @@
 # Usage: review-spawner REPO... (local checkouts). A PR whose review worktree exists is skipped.
 # Runs as a herdr-automations gate: exit 75 skips the automation's own agent, any other exit toasts.
 
-space_name=reviews
 model=opus
 max_age_days=7
 # The gate is killed at 60 s; start no new PR after this many seconds and leave it for the next run.
@@ -25,7 +24,7 @@ argv=$(jq -cn --arg model "$model" '["claude", "--model", $model, "--setting-sou
 
 spawn() {
   local main=$1 number=$2 branch=$3
-  local name path space task
+  local name path
   name="review-$(sed -E 's/[^A-Za-z0-9._-]+/-/g; s/^-+//; s/-+$//' <<<"$branch")"
   path="$HOME/.herdr/worktrees/$(basename "$main")/$name"
   [[ -e $path ]] && return 0
@@ -38,15 +37,8 @@ spawn() {
     cp "$main/CLAUDE.local.md" "$path/CLAUDE.local.md"
   fi
 
-  task="/maintainer-review $number"
-  space=$(herdr-app ls | jq -r --arg name "$space_name" 'first(.spaces[] | select(.name == $name) | .id) // empty')
-  if [[ -z $space ]]; then
-    herdr-app "do" space.new --name "$space_name" --folder "$path" --tab "$name" \
-      --argv "$argv" --task "$task" --focus false >/dev/null || return 1
-  else
-    herdr-app "do" tab.new --space "$space" --name "$name" --folder "$path" \
-      --argv "$argv" --task "$task" --focus false >/dev/null || return 1
-  fi
+  herdr-app "do" space.new --name "$name" --folder "$path" --tab "$name" \
+    --argv "$argv" --task "/maintainer-review $number" --focus false >/dev/null || return 1
 }
 
 status=$skip
