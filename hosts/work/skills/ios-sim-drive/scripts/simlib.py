@@ -32,6 +32,7 @@ class Element:
     height: float
     identifier: str = ""
     container: str = ""  # the nearest ancestor's accessibility identifier, e.g. the card that draws this button
+    enabled: bool = True
 
     @property
     def center(self) -> tuple[float, float]:
@@ -70,7 +71,7 @@ class Device:
             if not label or not frame or node.get("type") == "Slider":
                 continue
             element = Element(node.get("type", ""), label, frame["x"], frame["y"], frame["width"], frame["height"],
-                              identifier, container)
+                              identifier, container, node.get("enabled", True) is not False)
             cx, cy = element.center
             if 0 <= cx <= self.width and 0 <= cy <= self.height:
                 found.append(element)
