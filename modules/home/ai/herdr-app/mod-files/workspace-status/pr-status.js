@@ -96,7 +96,10 @@ class PrStatus {
       try {
         const r = await exec("git", ["rev-parse", "--path-format=absolute", "--show-toplevel", "--git-common-dir"], { cwd: w.cwd, on: w.on });
         const [top, common] = r.stdout.trim().split("\n");
-        this.repos[key] = r.code === 0 && top && common ? { top, common } : null;
+        // gh's {owner}/{repo} placeholders fail on an SSH host alias, so read them from the URL.
+        const u = await exec("git", ["remote", "get-url", "origin"], { cwd: w.cwd, on: w.on });
+        const slug = u.stdout.trim().match(/[:/]([^/:]+)\/([^/]+?)(?:\.git)?\/?$/);
+        this.repos[key] = r.code === 0 && top && common && u.code === 0 && slug ? { top, common, owner: slug[1], name: slug[2] } : null;
         if (this.repos[key] && !w.on) this.watch(common, cx);
       } catch {
         // The machine is away: ask again on a later tick.
@@ -138,15 +141,16 @@ class PrStatus {
       !got ||
       (got.at < pushed + PR_AFTER_PUSH && now >= pushed + PR_AFTER_PUSH) ||
       (active && now - got.at > (refocused ? Math.min(PR_REFOCUS, prLifetime(got)) : prLifetime(got)));
-    if (due) this.fetch(key, w.on, repo.top, w.branch, cx);
+    if (due) this.fetch(key, w.on, repo, w.branch, cx);
   }
 
-  fetch(key, on, cwd, branch, cx) {
+  fetch(key, on, repo, branch, cx) {
     this.fetching = true;
+    const cwd = repo.top;
     cx.spawn(async (cx) => {
       const before = this.prs[key];
-      // -F fills {owner} and {repo} from the folder's GitHub remote; -f keeps the branch a string.
-      const args = ["api", "graphql", "-F", "owner={owner}", "-F", "name={repo}", "-f", `branch=${branch}`, "-f", `query=${PR_QUERY}`];
+      // -f keeps the branch a string.
+      const args = ["api", "graphql", "-f", `owner=${repo.owner}`, "-f", `name=${repo.name}`, "-f", `branch=${branch}`, "-f", `query=${PR_QUERY}`];
       try {
         const r = await exec("gh", args, { cwd, on });
         this.prs[key] = r.code === 0 ? { at: Date.now(), pr: parsePr(JSON.parse(r.stdout)) } : { at: Date.now(), pr: before?.pr ?? null, failed: true };

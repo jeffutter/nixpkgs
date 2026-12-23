@@ -89,9 +89,13 @@ class SpacePrs {
     this.busy = true;
     cx.spawn(async (cx) => {
       const before = this.cache[key];
-      // -F fills {owner} and {repo} from the folder's GitHub remote; -f keeps the branch a string.
-      const args = ["api", "graphql", "-F", "owner={owner}", "-F", "name={repo}", "-f", `branch=${w.branch}`, "-f", `query=${SPACE_PR_QUERY}`];
       try {
+        // gh's {owner}/{repo} placeholders fail on an SSH host alias, so read them from the URL.
+        const u = await exec("git", ["remote", "get-url", "origin"], { cwd: w.cwd, on: w.on });
+        const slug = u.stdout.trim().match(/[:/]([^/:]+)\/([^/]+?)(?:\.git)?\/?$/);
+        if (u.code !== 0 || !slug) throw new Error("no remote");
+        // -f keeps the branch a string.
+        const args = ["api", "graphql", "-f", `owner=${slug[1]}`, "-f", `name=${slug[2]}`, "-f", `branch=${w.branch}`, "-f", `query=${SPACE_PR_QUERY}`];
         const r = await exec("gh", args, { cwd: w.cwd, on: w.on });
         this.cache[key] = r.code === 0
           ? { at: Date.now(), ahead: w.ahead, pr: parseSpacePr(JSON.parse(r.stdout)) }
