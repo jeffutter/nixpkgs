@@ -7,22 +7,29 @@
 // last answer for that repo and branch, and a look runs in the background when one is due.
 
 // GitHub counts check runs and commit statuses by state, so the reply stays small on big PRs.
-const PR_QUERY = `query($owner: String!, $name: String!, $branch: String!) {
+// byBranch matches the PR whose head branch has this name; byCommit matches the PR that holds
+// the checked-out commit, for a local branch named differently from the PR's (a review checkout).
+const PR_QUERY = `query($owner: String!, $name: String!, $branch: String!, $oid: GitObjectID!) {
   repository(owner: $owner, name: $name) {
-    pullRequests(headRefName: $branch, first: 1, orderBy: {field: CREATED_AT, direction: DESC}) {
-      nodes {
-        number url state isDraft reviewDecision mergeable
-        commits(last: 1) { nodes { commit { statusCheckRollup {
-          state
-          contexts(first: 1) {
-            checkRunCountsByState { state count }
-            statusContextCountsByState { state count }
-          }
-        } } } }
-      }
+    byBranch: pullRequests(headRefName: $branch, first: 1, orderBy: {field: CREATED_AT, direction: DESC}) {
+      nodes { ...PrFields }
+    }
+    byCommit: object(oid: $oid) {
+      ... on Commit { associatedPullRequests(first: 5) { nodes { ...PrFields } } }
     }
   }
+}
+fragment PrFields on PullRequest {
+  number url state isDraft reviewDecision mergeable
+  commits(last: 1) { nodes { commit { statusCheckRollup {
+    state
+    contexts(first: 1) {
+      checkRunCountsByState { state count }
+      statusContextCountsByState { state count }
+    }
+  } } } }
 }`;
+const PR_TRUNKS = new Set(["master", "main", "(detached)"]);
 
 // How long an answer stands while the window is in front.
 const PR_RUNNING = 30000; // checks still running
@@ -36,8 +43,10 @@ const PR_AFTER_PUSH = 4000; // a push or fetch moved a remote ref: GitHub needs 
 const PR_FAILING = new Set(["FAILURE", "ERROR", "TIMED_OUT", "STARTUP_FAILURE", "CANCELLED", "ACTION_REQUIRED"]);
 const PR_WAITING = new Set(["QUEUED", "IN_PROGRESS", "PENDING", "WAITING", "REQUESTED", "EXPECTED"]);
 
-function parsePr(reply) {
-  const n = reply?.data?.repository?.pullRequests?.nodes?.[0];
+function parsePr(reply, branch) {
+  const repo = reply?.data?.repository;
+  const held = repo?.byCommit?.associatedPullRequests?.nodes ?? [];
+  const n = repo?.byBranch?.nodes?.[0] ?? (PR_TRUNKS.has(branch) ? null : (held.find((p) => p.state === "OPEN") ?? held[0]));
   if (!n) return null;
   const rollup = n.commits?.nodes?.[0]?.commit?.statusCheckRollup;
   const counts = [...(rollup?.contexts?.checkRunCountsByState ?? []), ...(rollup?.contexts?.statusContextCountsByState ?? [])];
@@ -149,11 +158,13 @@ class PrStatus {
     const cwd = repo.top;
     cx.spawn(async (cx) => {
       const before = this.prs[key];
-      // -f keeps the branch a string.
-      const args = ["api", "graphql", "-f", `owner=${repo.owner}`, "-f", `name=${repo.name}`, "-f", `branch=${branch}`, "-f", `query=${PR_QUERY}`];
       try {
+        const head = await exec("git", ["rev-parse", "HEAD"], { cwd, on });
+        const oid = /^[0-9a-f]{40}$/.test(head.stdout.trim()) ? head.stdout.trim() : "0".repeat(40);
+        // -f keeps the branch a string.
+        const args = ["api", "graphql", "-f", `owner=${repo.owner}`, "-f", `name=${repo.name}`, "-f", `branch=${branch}`, "-f", `oid=${oid}`, "-f", `query=${PR_QUERY}`];
         const r = await exec("gh", args, { cwd, on });
-        this.prs[key] = r.code === 0 ? { at: Date.now(), pr: parsePr(JSON.parse(r.stdout)) } : { at: Date.now(), pr: before?.pr ?? null, failed: true };
+        this.prs[key] = r.code === 0 ? { at: Date.now(), pr: parsePr(JSON.parse(r.stdout), branch) } : { at: Date.now(), pr: before?.pr ?? null, failed: true };
       } catch {
         this.prs[key] = { at: Date.now(), pr: before?.pr ?? null, failed: true };
       }

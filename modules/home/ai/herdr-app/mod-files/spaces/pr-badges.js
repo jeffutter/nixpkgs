@@ -6,21 +6,25 @@
 // Same GitHub query as my-workspace-status/pr-status.js: a mod cannot import another's file.
 // One `gh` call at a time, so render only reads the cache and a look runs in the background.
 
-const SPACE_PR_QUERY = `query($owner: String!, $name: String!, $branch: String!) {
+const SPACE_PR_QUERY = `query($owner: String!, $name: String!, $branch: String!, $oid: GitObjectID!) {
   repository(owner: $owner, name: $name) {
-    pullRequests(headRefName: $branch, first: 1, orderBy: {field: CREATED_AT, direction: DESC}) {
-      nodes {
-        number state isDraft reviewDecision mergeable
-        commits(last: 1) { nodes { commit { statusCheckRollup {
-          state
-          contexts(first: 1) {
-            checkRunCountsByState { state count }
-            statusContextCountsByState { state count }
-          }
-        } } } }
-      }
+    byBranch: pullRequests(headRefName: $branch, first: 1, orderBy: {field: CREATED_AT, direction: DESC}) {
+      nodes { ...PrFields }
+    }
+    byCommit: object(oid: $oid) {
+      ... on Commit { associatedPullRequests(first: 5) { nodes { ...PrFields } } }
     }
   }
+}
+fragment PrFields on PullRequest {
+  number state isDraft reviewDecision mergeable
+  commits(last: 1) { nodes { commit { statusCheckRollup {
+    state
+    contexts(first: 1) {
+      checkRunCountsByState { state count }
+      statusContextCountsByState { state count }
+    }
+  } } } }
 }`;
 
 const SPACE_PR_RUNNING = 30000; // checks still running
@@ -34,8 +38,11 @@ const SPACE_PR_SKIP = new Set(["master", "main", "(detached)"]);
 const SPACE_PR_FAILING = new Set(["FAILURE", "ERROR", "TIMED_OUT", "STARTUP_FAILURE", "CANCELLED", "ACTION_REQUIRED"]);
 const SPACE_PR_WAITING = new Set(["QUEUED", "IN_PROGRESS", "PENDING", "WAITING", "REQUESTED", "EXPECTED"]);
 
+// Rows are never on a trunk branch (SPACE_PR_SKIP), so the commit match is safe to fall back on.
 function parseSpacePr(reply) {
-  const n = reply?.data?.repository?.pullRequests?.nodes?.[0];
+  const repo = reply?.data?.repository;
+  const held = repo?.byCommit?.associatedPullRequests?.nodes ?? [];
+  const n = repo?.byBranch?.nodes?.[0] ?? held.find((p) => p.state === "OPEN") ?? held[0];
   if (!n) return null;
   const rollup = n.commits?.nodes?.[0]?.commit?.statusCheckRollup;
   const counts = [...(rollup?.contexts?.checkRunCountsByState ?? []), ...(rollup?.contexts?.statusContextCountsByState ?? [])];
@@ -94,8 +101,10 @@ class SpacePrs {
         const u = await exec("git", ["remote", "get-url", "origin"], { cwd: w.cwd, on: w.on });
         const slug = u.stdout.trim().match(/[:/]([^/:]+)\/([^/]+?)(?:\.git)?\/?$/);
         if (u.code !== 0 || !slug) throw new Error("no remote");
+        const head = await exec("git", ["rev-parse", "HEAD"], { cwd: w.cwd, on: w.on });
+        const oid = /^[0-9a-f]{40}$/.test(head.stdout.trim()) ? head.stdout.trim() : "0".repeat(40);
         // -f keeps the branch a string.
-        const args = ["api", "graphql", "-f", `owner=${slug[1]}`, "-f", `name=${slug[2]}`, "-f", `branch=${w.branch}`, "-f", `query=${SPACE_PR_QUERY}`];
+        const args = ["api", "graphql", "-f", `owner=${slug[1]}`, "-f", `name=${slug[2]}`, "-f", `branch=${w.branch}`, "-f", `oid=${oid}`, "-f", `query=${SPACE_PR_QUERY}`];
         const r = await exec("gh", args, { cwd: w.cwd, on: w.on });
         this.cache[key] = r.code === 0
           ? { at: Date.now(), ahead: w.ahead, pr: parseSpacePr(JSON.parse(r.stdout)) }
