@@ -25,6 +25,7 @@ in
   home.packages = with pkgs; [
     meethook
     evenhub-simulator
+    pkgs.local.claude-duet
     tailscale
   ];
 
