@@ -50,8 +50,9 @@ for repo in "$@"; do
 
   prs=$(gh pr list --repo "$slug" --state open --limit 100 \
     --search "review-requested:@me -is:draft -author:@me created:>=$since" \
-    --json number,headRefName,author \
-    --jq '.[] | select((.author.is_bot | not) and (.author.login | test("(^|-)bot([-_]|$)") | not))
+    --json number,headRefName,author,isDraft,state \
+    --jq '.[] | select(.state == "OPEN" and (.isDraft | not))
+          | select((.author.is_bot | not) and (.author.login | test("(^|-)bot([-_]|$)") | not))
           | [.number, .headRefName] | @tsv') || {
     echo "$slug: gh pr list failed" >&2
     status=1
