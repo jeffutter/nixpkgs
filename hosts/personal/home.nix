@@ -20,7 +20,10 @@ in
 
   programs.ssh.extraOptionOverrides.identityFile = "~/.ssh/id_rsa";
 
-  home.packages = [ evenhub-simulator ];
+  home.packages = [
+    evenhub-simulator
+    pkgs.local.claude-duet
+  ];
 
   jeff.enableClaudeVoice = true;
 }
