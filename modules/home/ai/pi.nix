@@ -22,6 +22,15 @@ let
     xhigh = "xhigh";
     max = null;
   };
+  # pi-tuned variants of the coding model.
+  codingPiLevels = [
+    "minimal"
+    "low"
+    "medium"
+    "high"
+    "xhigh"
+    "max"
+  ];
   # Effort is part of the model id (qwen4-35b-a3b:<level>) on LiteLLM.
   qwen4Levels = [
     "none"
@@ -268,6 +277,7 @@ in
       "planning"
       "research"
     ]
+    ++ map (l: "coding-pi:${l}") codingPiLevels
     ++ map (l: "qwen4-35b-a3b:${l}") qwen4Levels;
     packages = [
       "npm:@gotgenes/pi-permission-system"
@@ -395,6 +405,15 @@ in
           }
         ]
         # The effort level is part of the model id, so pi sends no reasoning effort.
+        ++ map (l: {
+          id = "coding-pi:${l}";
+          reasoning = false;
+          input = [
+            "text"
+            "image"
+          ];
+          contextWindow = 196608;
+        }) codingPiLevels
         ++ map (l: {
           id = "qwen4-35b-a3b:${l}";
           reasoning = false;
