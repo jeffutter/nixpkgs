@@ -349,7 +349,8 @@ in
           }
           {
             id = "coding-pi:thinking";
-            reasoning = false;
+            reasoning = true;
+            thinkingLevelMap = reasoningThinkingLevelMap;
             input = [
               "text"
               "image"
@@ -358,7 +359,8 @@ in
           }
           {
             id = "coding-pi:thinking-coding";
-            reasoning = false;
+            reasoning = true;
+            thinkingLevelMap = reasoningThinkingLevelMap;
             input = [
               "text"
               "image"
