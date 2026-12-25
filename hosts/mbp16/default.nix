@@ -17,6 +17,7 @@ in
   ];
 
   homebrew.masApps = {
+    "Developer" = 640199958;
   };
 
   # Dock contents. nix-darwin owns this list, so rearranging the Dock by hand
