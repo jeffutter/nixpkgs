@@ -55,6 +55,32 @@ triggers='
      else empty end) as $trigger
   | [.number, .headRefName, .headRefOid, $trigger] | @tsv'
 
+# gh pr list --json commits asks for 100 authors of 100 commits of each PR, over GitHub's node limit.
+# shellcheck disable=SC2016
+search_query='
+  query($q: String!) {
+    search(type: ISSUE, query: $q, first: 100) {
+      nodes {
+        ... on PullRequest {
+          number headRefName headRefOid isDraft state
+          author { login __typename }
+          latestReviews(first: 100) { nodes { author { login } state submittedAt commit { oid } } }
+          commits(last: 1) { nodes { commit { committedDate } } }
+        }
+      }
+    }
+  }'
+# Reshape to the gh pr list --json form that $triggers reads.
+search_shape='[.data.search.nodes[]
+  | . + {author: {login: (.author.login // ""), is_bot: (.author.__typename == "Bot")},
+         latestReviews: .latestReviews.nodes,
+         commits: [.commits.nodes[].commit]}]'
+
+# Usage: search_prs SLUG QUALIFIERS. Prints a JSON array of open PRs.
+search_prs() {
+  gh api graphql -f query="$search_query" -f q="repo:$1 is:pr is:open $2" --jq "$search_shape"
+}
+
 spawn() {
   local main=$1 gitdir=$2 number=$3 branch=$4 head=$5 trigger=$6
   local marker name path
@@ -86,11 +112,8 @@ for repo in "$@"; do
   slug=$(git -C "$main" remote get-url origin | sed -E 's#\.git$##; s#^.*[:/]([^/]+/[^/]+)$#\1#')
   git -C "$main" worktree prune
 
-  fields=number,headRefName,headRefOid,author,isDraft,state,latestReviews
-  if ! requested=$(gh pr list --repo "$slug" --state open --limit 100 \
-    --search "review-requested:@me -is:draft -author:@me created:>=$since" --json "$fields") ||
-    ! reviewed=$(gh pr list --repo "$slug" --state open --limit 100 \
-      --search "reviewed-by:@me -is:draft -author:@me updated:>=$since" --json "$fields,commits") ||
+  if ! requested=$(search_prs "$slug" "review-requested:$me -is:draft -author:$me created:>=$since") ||
+    ! reviewed=$(search_prs "$slug" "reviewed-by:$me -is:draft -author:$me updated:>=$since") ||
     ! prs=$(jq -rs --arg me "$me" --argjson quiet_before "$quiet_before" "$triggers" \
       <<<"$requested$reviewed"); then
     echo "$slug: listing PRs failed" >&2
