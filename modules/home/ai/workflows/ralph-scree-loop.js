@@ -8,7 +8,7 @@ export const meta = {
   description:
     "Autonomous scree loop for the current repo: execute > plan, one ticket at a time, with a fresh review after each",
   whenToUse:
-    "Work through a repo's scree tickets unattended. Only `ready` tickets are worked; drafts and human tickets are never touched. Args: a number (max tickets to execute) or { maxIterations, reviewEvery }.",
+    "Work through a repo's scree tickets unattended. Only `ready` tickets are worked; drafts and human tickets are never touched. Args: a number (max tickets to execute) or { maxIterations, reviewEvery, planModel, executeModel, reviewModel }; an omitted model inherits the session's.",
   phases: [
     {
       title: "State",
@@ -36,7 +36,8 @@ export const meta = {
 };
 
 // Args may arrive as a number (40), a numeric string ("40"), a JSON string
-// ('{"maxIterations":40}') or an object ({ maxIterations, reviewEvery }).
+// ('{"maxIterations":40}') or an object ({ maxIterations, reviewEvery, planModel, executeModel,
+// reviewModel }).
 const ARGS = (() => {
   let a = args;
   if (typeof a === "string") {
@@ -62,6 +63,14 @@ const MAX_EXECUTES = positiveInt(ARGS.maxIterations, 10);
 const STEP_CAP = MAX_EXECUTES * 3 + 4;
 // Default 3: one fresh reviewer (who did not write the code) per batch of executed tickets, since a review session is slow.
 const REVIEW_EVERY = positiveInt(ARGS.reviewEvery, 3);
+
+// Spread into a phase's agent options. Omitting `model` makes the agent inherit the session's, and
+// an unknown name fails at the agent call rather than here.
+const modelOpt = (v) =>
+  typeof v === "string" && v.trim() ? { model: v.trim() } : {};
+const PLAN_MODEL = modelOpt(ARGS.planModel);
+const EXECUTE_MODEL = modelOpt(ARGS.executeModel);
+const REVIEW_MODEL = modelOpt(ARGS.reviewModel);
 
 // How many available tickets the sweep reports. The script skips ones already handled this run, so
 // it needs a few more than one.
@@ -390,6 +399,7 @@ async function runReview(reason) {
   const review = await agent(reviewPrompt(ids), {
     schema: REVIEW_SCHEMA,
     phase: "Review",
+    ...REVIEW_MODEL,
   });
   if (!review) return;
   results.push({
@@ -473,6 +483,7 @@ for (; steps < STEP_CAP && executeCount < MAX_EXECUTES; steps++) {
     const outcome = await agent(planPrompt(target.id), {
       schema: ACTION_SCHEMA,
       phase: "Plan",
+      ...PLAN_MODEL,
     });
     if (!outcome) {
       results.push({
@@ -499,6 +510,7 @@ for (; steps < STEP_CAP && executeCount < MAX_EXECUTES; steps++) {
   let outcome = await agent(executePrompt(target.id), {
     schema: ACTION_SCHEMA,
     phase: "Execute",
+    ...EXECUTE_MODEL,
   });
   for (
     let round = 1;
@@ -542,6 +554,7 @@ for (; steps < STEP_CAP && executeCount < MAX_EXECUTES; steps++) {
     outcome = await agent(resumeWithReadersPrompt(target.id, answers), {
       schema: ACTION_SCHEMA,
       phase: "Execute",
+      ...EXECUTE_MODEL,
     });
   }
   if (outcome?.outcome === "needs-readers") {

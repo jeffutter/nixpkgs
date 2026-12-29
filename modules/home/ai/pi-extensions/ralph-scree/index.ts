@@ -1,7 +1,8 @@
 /**
  * Ralph-scree: the scree inner loop for pi.
  *
- * `/ralph-scree [maxExecutes] [reviewEvery]` works a checkout's scree tickets one at a
+ * `/ralph-scree [maxExecutes] [reviewEvery] [--plan-model M] [--execute-model M]
+ * [--review-model M]` works a checkout's scree tickets one at a
  * time — plan, execute, review — until `maxExecutes` tickets have shipped or the queue runs
  * dry. Each unit of real work runs in a fresh headless `pi -p` subprocess so no iteration's
  * context leaks into the next (the "Ralph" technique). Only bookkeeping happens here.
@@ -19,7 +20,8 @@
  *
  * Depends on the user's global skills `scree-execute` and `scree-planner`, on the `scree`
  * CLI, and on the model aliases configured in pi's settings (coding, planning, orchestrator,
- * chat-fast). Review runs headless too.
+ * chat-fast); the first three are only the defaults for the flags above. Review runs headless
+ * too.
  *
  * Headless calls run with `--no-extensions` plus explicit `-e` paths: `pi -p` intermittently
  * hangs after printing its response and never exits, and each of ~15 globally loaded
@@ -43,9 +45,10 @@ import {
   readSync,
   statSync,
 } from "node:fs";
-import { appendFile, mkdir, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, readdir, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, join, resolve } from "node:path";
+import { parseArgs } from "node:util";
 import type {
   ExtensionAPI,
   ExtensionCommandContext,
@@ -55,6 +58,8 @@ import type {
 
 const DEFAULT_MAX_EXECUTES = 10;
 const DEFAULT_REVIEW_EVERY = 3;
+/** Passed to `pi --model` per step kind unless the command line names another. */
+const DEFAULT_MODELS = { plan: "planning", execute: "coding", review: "orchestrator" };
 /** How many available tickets one sweep reports. The loop skips ones it already handled this
  * run, so it needs more than one to find something actionable. */
 const CANDIDATES = 8;
@@ -169,6 +174,7 @@ type LoopState = {
   status: "running" | "stopping" | "stopped" | "done";
   maxExecutes: number;
   reviewEvery: number;
+  models: typeof DEFAULT_MODELS;
   steps: number;
   executed: number;
   executedSinceReview: number;
@@ -987,7 +993,7 @@ async function doExecute(
   setCurrentStep(ctx, state, `executing ${ticketId}`, WORKER_CEILING_MS);
   const result = await runHeadless(pi, cwd, `${executePrompt(ticketId)}\n\n${largeFileGuidance()}\n\n${intercomStatusGuidance(state.mainSessionId)}`, {
     state,
-    model: "coding",
+    model: state.models.execute,
     thinking: "medium",
     extensions: workerExtensions(),
   });
@@ -1054,7 +1060,7 @@ async function doPlan(
   setCurrentStep(ctx, state, `planning ${ticketId}`, WORKER_CEILING_MS);
   const result = await runHeadless(pi, cwd, `${planPrompt(ticketId)}\n\n${largeFileGuidance()}\n\n${intercomStatusGuidance(state.mainSessionId)}`, {
     state,
-    model: "planning",
+    model: state.models.plan,
     thinking: "xhigh",
     extensions: workerExtensions(),
   });
@@ -1096,7 +1102,7 @@ async function doReview(
   const before = await screeJson(pi, cwd, ["list", "--limit", "200"]);
   const result = await runHeadless(pi, cwd, `${reviewPrompt(ticketIds)}\n\n${intercomStatusGuidance(state.mainSessionId)}`, {
     state,
-    model: "orchestrator",
+    model: state.models.review,
     thinking: "medium",
     extensions: workerExtensions(),
   });
@@ -1331,25 +1337,45 @@ export default function (pi: ExtensionAPI) {
         ctx.ui.notify(`ralph-scree is already ${activeState.status} (${activeState.executed}/${activeState.maxExecutes} executed). Use /ralph-scree-stop first.`, "warn");
         return;
       }
-      const tokens = (args ?? "").trim().split(/\s+/).filter(Boolean);
+      let parsed;
+      try {
+        parsed = parseArgs({
+          args: (args ?? "").trim().split(/\s+/).filter(Boolean),
+          allowPositionals: true,
+          options: {
+            "plan-model": { type: "string" },
+            "execute-model": { type: "string" },
+            "review-model": { type: "string" },
+          },
+        });
+      } catch (err) {
+        ctx.ui.notify(`ralph-scree: ${(err as Error).message}`, "error");
+        return;
+      }
+      const { values, positionals } = parsed;
       let maxExecutes = DEFAULT_MAX_EXECUTES;
       let reviewEvery = DEFAULT_REVIEW_EVERY;
-      if (tokens.length >= 1) {
-        const parsed = parsePositiveInt(tokens[0]);
-        if (parsed === undefined) {
-          ctx.ui.notify(`Invalid execute cap: "${tokens[0]}"`, "error");
+      if (positionals.length >= 1) {
+        const n = parsePositiveInt(positionals[0]);
+        if (n === undefined) {
+          ctx.ui.notify(`Invalid execute cap: "${positionals[0]}"`, "error");
           return;
         }
-        maxExecutes = parsed;
+        maxExecutes = n;
       }
-      if (tokens.length >= 2) {
-        const parsed = parsePositiveInt(tokens[1]);
-        if (parsed === undefined) {
-          ctx.ui.notify(`Invalid reviewEvery: "${tokens[1]}"`, "error");
+      if (positionals.length >= 2) {
+        const n = parsePositiveInt(positionals[1]);
+        if (n === undefined) {
+          ctx.ui.notify(`Invalid reviewEvery: "${positionals[1]}"`, "error");
           return;
         }
-        reviewEvery = parsed;
+        reviewEvery = n;
       }
+      const models = {
+        plan: values["plan-model"] || DEFAULT_MODELS.plan,
+        execute: values["execute-model"] || DEFAULT_MODELS.execute,
+        review: values["review-model"] || DEFAULT_MODELS.review,
+      };
 
       const probe = await screeJson(pi, ctx.cwd, ["next", "--limit", "1"]);
       if (!probe) {
@@ -1363,6 +1389,7 @@ export default function (pi: ExtensionAPI) {
         projectPath: resolve(cwd),
         maxExecutes,
         reviewEvery,
+        models,
         steps: 0,
         executed: 0,
         executedSinceReview: 0,

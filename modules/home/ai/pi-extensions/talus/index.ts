@@ -1,7 +1,8 @@
 /**
  * Talus: the outer loop. Fan a list of scree tickets out across git worktrees.
  *
- * `/talus SCR-1 SCR-2 ... [--concurrency N] [--max-per-ticket M] [--review-every R]`
+ * `/talus SCR-1 SCR-2 ... [--concurrency N] [--max-per-ticket M] [--review-every R]
+ * [--plan-model M] [--execute-model M] [--review-model M]`
  *
  * For each ticket it does four things, in this order, and nothing else:
  *   1. creates a worktree named after the ticket with Worktrunk (`wt switch --create`),
@@ -56,6 +57,8 @@ const DEFAULT_CONCURRENCY = 3;
 const MAX_CONCURRENCY = 8;
 const DEFAULT_MAX_PER_TICKET = 8;
 const DEFAULT_REVIEW_EVERY = 3;
+/** Handed to each worker's `/ralph-scree` as written; its defaults apply to any left out. */
+const MODEL_FLAGS = ["--plan-model", "--execute-model", "--review-model"];
 /** How often the supervisor looks at every live worker. Each look is two cheap CLI calls
  * (`scree` reads a local database, `hc get` reads the core's table), so this is about
  * latency of slot refill, not load. */
@@ -104,6 +107,8 @@ type TalusState = {
   concurrency: number;
   maxPerTicket: number;
   reviewEvery: number;
+  /** `[flag, model, ...]` for the inner loop. */
+  modelArgs: string[];
   root: string;
   queue: string[];
   workers: Worker[];
@@ -366,16 +371,17 @@ async function launchWorker(
 
   const spaceId = spaceIdFor(ticketId);
   const termName = termNameFor(ticketId);
-  const innerArgs = `${state.maxPerTicket} ${state.reviewEvery}`;
+  const inner = ["/ralph-scree", state.maxPerTicket, state.reviewEvery, ...state.modelArgs].join(" ");
   const script =
     `[ -f "$HOME/.config/talus/env.sh" ] && . "$HOME/.config/talus/env.sh"; ` +
-    `exec pi "/ralph-scree ${innerArgs}"`;
+    `exec pi "$1"`;
   if (!existsSync(ENV_FILE)) {
     log(state, `note: no ${ENV_FILE}; launched sessions inherit only the herdr-core environment`);
   }
   const started = await run(pi, state.root, "hc", [
     "run", "--bg", "--name", termName, "--cwd", path, "--label", `herdr.space=${spaceId}`, "--",
-    "bash", "-c", script,
+    // The command is an argument to the script, so a model name is never read as shell.
+    "bash", "-c", script, "bash", inner,
   ]);
   if (started.code !== 0) return `${failWith("hc run", started)} (ticket ${ticketId} now lives in ${path})`;
 
@@ -579,12 +585,13 @@ function renderWidget(ctx: ExtensionCommandContext, state: TalusState): void {
 // --- Argument parsing ---------------------------------------------------------
 
 type Parsed =
-  | { ok: true; tickets: string[]; concurrency: number; maxPerTicket: number; reviewEvery: number }
+  | { ok: true; tickets: string[]; concurrency: number; maxPerTicket: number; reviewEvery: number; modelArgs: string[] }
   | { ok: false; error: string };
 
 function parseArgs(args: string): Parsed {
   const tokens = (args ?? "").trim().split(/\s+/).filter(Boolean);
   const tickets: string[] = [];
+  const modelArgs: string[] = [];
   let concurrency = DEFAULT_CONCURRENCY;
   let maxPerTicket = DEFAULT_MAX_PER_TICKET;
   let reviewEvery = DEFAULT_REVIEW_EVERY;
@@ -605,6 +612,13 @@ function parseArgs(args: string): Parsed {
   for (let i = 0; i < tokens.length; i++) {
     const token = tokens[i];
     const eq = token.indexOf("=");
+    const flag = eq > 0 ? token.slice(0, eq) : token;
+    if (MODEL_FLAGS.includes(flag)) {
+      const value = eq > 0 ? token.slice(eq + 1) : tokens[++i];
+      if (!value || value.startsWith("-")) return { ok: false, error: `${flag} needs a value` };
+      modelArgs.push(flag, value);
+      continue;
+    }
     // Accept both `--concurrency 3` and `--concurrency=3`; the values are never ticket ids.
     const inlineKey = eq > 0 ? flagKeys.get(token.slice(0, eq)) : undefined;
     if (inlineKey) {
@@ -628,7 +642,7 @@ function parseArgs(args: string): Parsed {
   }
   const seen = new Set(tickets);
   if (seen.size !== tickets.length) return { ok: false, error: "duplicate ticket ids in the list" };
-  return { ok: true, tickets, concurrency, maxPerTicket, reviewEvery };
+  return { ok: true, tickets, concurrency, maxPerTicket, reviewEvery, modelArgs };
 }
 
 // --- Commands -----------------------------------------------------------------
@@ -715,6 +729,7 @@ export default function (pi: ExtensionAPI) {
         concurrency: parsed.concurrency,
         maxPerTicket: parsed.maxPerTicket,
         reviewEvery: parsed.reviewEvery,
+        modelArgs: parsed.modelArgs,
         root: mainRoot,
         queue: [...tickets],
         workers: [],
