@@ -9,7 +9,7 @@
 }:
 
 let
-  version = "0.4.88";
+  version = "0.4.92";
 
   # Moshi does not publish moshi-hook in nixpkgs, so we repackage the upstream
   # prebuilt release binaries (same artifacts the rjyo/homebrew-moshi tap
@@ -19,19 +19,19 @@ let
   sources = {
     "aarch64-darwin" = {
       url = "https://cdn.getmoshi.app/hook/v${version}/moshi-hook_Darwin_arm64.tar.gz";
-      hash = "sha256-wE3hmNZRfnrqiHp9b7SDXlMIVnAy5UByObi05gZ5Jck=";
+      hash = "sha256-DvcrKqH4GcZboieIo8HDwJ8+ZgCqwVUTcyvALUJ1mfU=";
     };
     "x86_64-darwin" = {
       url = "https://cdn.getmoshi.app/hook/v${version}/moshi-hook_Darwin_x86_64.tar.gz";
-      hash = "sha256-fJNYtO4d3eCbQPHoIwlRzUfCv+Bo4qeCS2D/kWlsTqw=";
+      hash = "sha256-/yktRQ4iey/D23v0qvsyuNNFMM8BABTuy55rAzhMWFU=";
     };
     "aarch64-linux" = {
       url = "https://cdn.getmoshi.app/hook/v${version}/moshi-hook_Linux_arm64.tar.gz";
-      hash = "sha256-nWvKSJ7lpD/uoHNWP838Zpc8Bsg6iIWI1dTqQ+x3aoQ=";
+      hash = "sha256-EcwMbIoQSfG/S+4VLMrcnrlVCn+OESjV7o/aBvwxAYg=";
     };
     "x86_64-linux" = {
       url = "https://cdn.getmoshi.app/hook/v${version}/moshi-hook_Linux_x86_64.tar.gz";
-      hash = "sha256-EbefjZkmd0vvmBv4CspkINuoCE5vNpQDWBCdeyOE7Xs=";
+      hash = "sha256-w6pGzTWyVz/1ePgUry8uY9XmDmQLXBcqfMoGjMm17Ec=";
     };
   };
 in

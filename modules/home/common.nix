@@ -35,9 +35,4 @@
   # drop the dead definitions and silence the warning.
   nixpkgs.config = lib.mkForce null;
   nixpkgs.overlays = lib.mkForce null;
-
-  # Stylix's rofi and river targets set renamed options (`programs.rofi.font`,
-  # `wayland.windowManager.river.settings`), which warn on every eval. We use neither.
-  stylix.targets.rofi.enable = false;
-  stylix.targets.river.enable = false;
 }
