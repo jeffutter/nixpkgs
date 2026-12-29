@@ -9,11 +9,11 @@
 # Blender. `bin/update-baku` refreshes the version and hash.
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "baku";
-  version = "0.7.4";
+  version = "0.7.5";
 
   src = fetchurl {
     url = "https://github.com/anomalyco/baku/releases/download/v${finalAttrs.version}/baku-${finalAttrs.version}-darwin-arm64.tar.xz";
-    hash = "sha256-wjE+xvAKvieQoSrVShBU2/RM2Oz3iy2ozIvRyBobDEw=";
+    hash = "sha256-bSeFFXk8tco5xZTW+mH7EcuFsTLBCxQu9YFY1wtFUq8=";
   };
 
   # Stripping or rewriting the Mach-O files would break upstream's code signature.

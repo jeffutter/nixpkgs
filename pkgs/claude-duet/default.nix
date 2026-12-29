@@ -9,9 +9,9 @@
 }:
 
 let
-  version = "1.261222";
+  version = "1.261226";
   # Part of the download URL, and not derivable from the version.
-  build = "51208940362";
+  build = "51979285618";
 in
 stdenvNoCC.mkDerivation {
   pname = "claude-duet";
@@ -19,7 +19,7 @@ stdenvNoCC.mkDerivation {
 
   src = fetchurl {
     url = "https://downloads.claude.ai/claude-duet/mac/builds/${build}/AiboMac-${version}.zip";
-    hash = "sha256-M7WQwcE2Zzgcm7JUIjZmqNo98V8keEat8eRFffiqWpE=";
+    hash = "sha256-uDxlQwRqAlsg6FwBfEaiyrNdjPZL3ZICm5uwH1Haepg=";
   };
 
   nativeBuildInputs = [ unzip ];
