@@ -1,0 +1,48 @@
+{
+  "poses": {
+    "raise_down": { "base": "stand" },
+    "raise_up": {
+      "base": "stand",
+      "angles": {
+        "upper_arm_r": { "abduction": 80 }, "upper_arm_l": { "abduction": 80 },
+        "forearm_r": { "flexion": 10 }, "forearm_l": { "flexion": 10 }
+      }
+    },
+    "hinge_top": {
+      "base": "stand",
+      "hold": { "heel": { "prop": "floor" }, "ball": { "prop": "floor" } },
+      "reach": ["thigh"]
+    },
+    "hinge_bottom": {
+      "base": "hinge_top",
+      "angles": {
+        "root": { "flexion": 65 },
+        "thigh_r": { "flexion": 80 }, "thigh_l": { "flexion": 80 },
+        "shin_r": { "flexion": 20 }, "shin_l": { "flexion": 20 },
+        "foot_r": { "dorsiflexion": 5 }, "foot_l": { "dorsiflexion": 5 },
+        "upper_arm_r": { "flexion": 65 }, "upper_arm_l": { "flexion": 65 }
+      }
+    }
+  },
+  "clips": {
+    "lateral_raise": {
+      "loop": true,
+      "keys": [
+        { "time": 0, "pose": "raise_down" },
+        { "time": 1.2, "pose": "raise_up" },
+        { "time": 1.6, "pose": "raise_up" },
+        { "time": 3.2, "pose": "raise_down" }
+      ],
+      "use": { "drives": { "deltoid_lateral": 1 }, "assists": { "supraspinatus": 0.6, "trapezius_upper": 0.4 } }
+    },
+    "hip_hinge": {
+      "loop": true,
+      "keys": [
+        { "time": 0, "pose": "hinge_top" },
+        { "time": 1.8, "pose": "hinge_bottom" },
+        { "time": 3.4, "pose": "hinge_top" }
+      ],
+      "use": { "drives": { "gluteus_maximus": 1, "semitendinosus": 0.8 }, "holds": { "erector_spinae": 0.7 } }
+    }
+  }
+}
