@@ -16,7 +16,7 @@ import uuid
 DEFAULT_API = os.environ.get("STT_API")
 # The one model here that returns word times, through audio.cpp's own route.
 WORDS_MODEL = "parakeet-tdt-0.6b-v3"
-ASR_MARKERS = ("parakeet", "whisper", "nemotron-asr", "crisperwhisper", "canary", "asr")
+ASR_MARKERS = ("cohere-nano", "cohere-transcribe", "parakeet", "whisper", "nemotron-asr", "crisperwhisper", "canary", "asr")
 
 
 def base_url(api: str) -> str:
@@ -72,7 +72,7 @@ def cmd_transcribe(args):
             sys.exit(f"--words always uses {WORDS_MODEL}: drop --model")
         # llama-swap's /upstream/<model>/ passthrough; the OpenAI route has no word times.
         url = f"{base_url(args.api).removesuffix('/v1')}/upstream/{WORDS_MODEL}/v1/audio/transcriptions/details"
-    model = WORDS_MODEL if args.words else args.model or "parakeet"
+    model = WORDS_MODEL if args.words else args.model or "cohere-nano"
     for path in args.files:
         with open(path, "rb") as f:
             content = f.read()
@@ -111,7 +111,7 @@ def main():
     sub.add_parser("models", help="list speech-to-text models the endpoint serves").set_defaults(fn=cmd_models)
     s = sub.add_parser("transcribe", help="transcribe audio files to text on stdout")
     s.add_argument("files", nargs="+", help="audio files (mp3, m4a, wav, ...)")
-    s.add_argument("--model", help="default: parakeet")
+    s.add_argument("--model", help="default: cohere-nano")
     s.add_argument("--language", help="language hint, e.g. en")
     s.add_argument("--json", action="store_true", help="print the full JSON response")
     s.add_argument("--timeout", type=int, default=600)
