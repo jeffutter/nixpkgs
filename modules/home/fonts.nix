@@ -12,7 +12,6 @@
     nerd-fonts.fira-code
     nerd-fonts.hack
     nerd-fonts.hasklug
-    nerd-fonts.iosevka
     nerd-fonts.jetbrains-mono
     maple-mono.NF
     nerd-fonts.monaspace
