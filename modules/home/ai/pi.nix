@@ -11,13 +11,6 @@ let
   inherit (pkgs) pi-acp;
   moshi-hook = pkgs.local.moshi-hook;
   endpoints = config.jeff.endpoints;
-  # Effort is part of the model id (qwen4-35b-a3b:<level>) on LiteLLM.
-  qwen4Levels = [
-    "none"
-    "low"
-    "high"
-    "xhigh"
-  ];
   basePi = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.pi;
   pi = pkgs.symlinkJoin {
     name = "pi";
@@ -259,20 +252,17 @@ in
       mcp.enabled = false;
       skills.enabled = false;
     };
-    enabledModels = map (id: "litellm-home/${id}") (
-      [
-        "chat"
-        "chat-fast"
-        "coding"
-        "coding-pi"
-        "instruct"
-        "instruct-reasoning"
-        "orchestrator"
-        "planning"
-        "research"
-      ]
-      ++ map (l: "qwen4-35b-a3b:${l}") qwen4Levels
-    );
+    enabledModels = map (id: "litellm-home/${id}") [
+      "chat"
+      "chat-fast"
+      "coding"
+      "coding-pi"
+      "instruct"
+      "instruct-reasoning"
+      "orchestrator"
+      "planning"
+      "research"
+    ];
     packages = [
       "npm:@gotgenes/pi-permission-system"
       "npm:@gotgenes/pi-subagents"
