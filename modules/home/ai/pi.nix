@@ -262,6 +262,7 @@ in
       "orchestrator"
       "planning"
       "research"
+      "uncensored"
     ];
     packages = [
       "npm:@gotgenes/pi-permission-system"
