@@ -11,17 +11,6 @@ let
   inherit (pkgs) pi-acp;
   moshi-hook = pkgs.local.moshi-hook;
   endpoints = config.jeff.endpoints;
-  # litellm-home's reasoning-capable models only accept these three effort values —
-  # everything else (off, minimal, high, max) is clamped/hidden by pi rather than sent upstream.
-  reasoningThinkingLevelMap = {
-    off = null;
-    minimal = null;
-    low = "low";
-    medium = "medium";
-    high = null;
-    xhigh = "xhigh";
-    max = null;
-  };
   # Effort is part of the model id (qwen4-35b-a3b:<level>) on LiteLLM.
   qwen4Levels = [
     "none"
@@ -256,21 +245,34 @@ in
 
   home.file.".pi/agent/settings.json".text = builtins.toJSON {
     defaultProvider = "litellm-home";
-    defaultModel = "coding";
+    defaultModel = "coding-pi";
     quietStartup = true;
-    enabledModels = [
-      "chat"
-      "chat-fast"
-      "coding"
-      "coding-pi:medium"
-      "coding-pi:xhigh"
-      "instruct"
-      "instruct-reasoning"
-      "orchestrator"
-      "planning"
-      "research"
-    ]
-    ++ map (l: "qwen4-35b-a3b:${l}") qwen4Levels;
+    # Models and their metadata are discovered from the proxy by
+    # pi-provider-litellm; the metadata is model_info in the colmena repo's
+    # services/litellm.nix.
+    litellm = {
+      providers.litellm-home = {
+        baseUrl = endpoints.llmApi;
+        apiKey = "$LITELLM_KEY";
+      };
+      # These would add the proxy's MCP tools and skills to every session.
+      mcp.enabled = false;
+      skills.enabled = false;
+    };
+    enabledModels = map (id: "litellm-home/${id}") (
+      [
+        "chat"
+        "chat-fast"
+        "coding"
+        "coding-pi"
+        "instruct"
+        "instruct-reasoning"
+        "orchestrator"
+        "planning"
+        "research"
+      ]
+      ++ map (l: "qwen4-35b-a3b:${l}") qwen4Levels
+    );
     packages = [
       "npm:@gotgenes/pi-permission-system"
       "npm:@gotgenes/pi-subagents"
@@ -280,6 +282,7 @@ in
       "npm:pi-context"
       "npm:pi-intercom"
       "npm:pi-lens"
+      "npm:pi-provider-litellm"
       "npm:pi-simplify"
       "npm:pi-tidy"
       "npm:pi-tool-display"
@@ -305,129 +308,6 @@ in
       showTerminalProgress = true;
     };
     theme = "dark";
-  };
-
-  home.file.".pi/agent/models.json".text = builtins.toJSON {
-    providers = {
-      "litellm-home" = {
-        baseUrl = "${endpoints.llmApi}/v1";
-        api = "openai-completions";
-        apiKey = "$LITELLM_KEY";
-        compat = {
-          supportsDeveloperRole = false;
-          supportsReasoningEffort = true;
-        };
-        models = [
-          {
-            id = "chat";
-            reasoning = true;
-            thinkingLevelMap = reasoningThinkingLevelMap;
-            input = [
-              "text"
-              "image"
-            ];
-            contextWindow = 196608;
-          }
-          {
-            id = "chat-fast";
-            reasoning = false;
-            input = [
-              "text"
-              "image"
-            ];
-            contextWindow = 196608;
-          }
-          {
-            id = "coding";
-            reasoning = true;
-            thinkingLevelMap = reasoningThinkingLevelMap;
-            input = [
-              "text"
-              "image"
-            ];
-            contextWindow = 196608;
-          }
-          {
-            id = "coding-pi:medium";
-            reasoning = true;
-            thinkingLevelMap = reasoningThinkingLevelMap;
-            input = [
-              "text"
-              "image"
-            ];
-            contextWindow = 196608;
-          }
-          {
-            id = "coding-pi:xhigh";
-            reasoning = true;
-            thinkingLevelMap = reasoningThinkingLevelMap;
-            input = [
-              "text"
-              "image"
-            ];
-            contextWindow = 196608;
-          }
-          {
-            id = "instruct";
-            reasoning = false;
-            input = [
-              "text"
-              "image"
-            ];
-            contextWindow = 196608;
-          }
-          {
-            id = "instruct-reasoning";
-            reasoning = false;
-            input = [
-              "text"
-              "image"
-            ];
-            contextWindow = 196608;
-          }
-          {
-            id = "orchestrator";
-            reasoning = true;
-            thinkingLevelMap = reasoningThinkingLevelMap;
-            input = [
-              "text"
-              "image"
-            ];
-            contextWindow = 196608;
-          }
-          {
-            id = "planning";
-            reasoning = true;
-            thinkingLevelMap = reasoningThinkingLevelMap;
-            input = [
-              "text"
-              "image"
-            ];
-            contextWindow = 196608;
-          }
-          {
-            id = "research";
-            reasoning = true;
-            thinkingLevelMap = reasoningThinkingLevelMap;
-            input = [
-              "text"
-              "image"
-            ];
-            contextWindow = 196608;
-          }
-        ]
-        # The effort level is part of the model id, so pi sends no reasoning effort.
-        ++ map (l: {
-          id = "qwen4-35b-a3b:${l}";
-          reasoning = false;
-          input = [
-            "text"
-            "image"
-          ];
-          contextWindow = 262144;
-        }) qwen4Levels;
-      };
-    };
   };
 
   programs.claude-code.skills.pi-authoring = "${pi-authoring-skill}";

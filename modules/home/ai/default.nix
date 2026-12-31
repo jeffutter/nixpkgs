@@ -127,8 +127,8 @@ in
       default = { };
       type = lib.types.submodule {
         options = {
-          llmApi = endpoint litellm "Chat models for pi (provider litellm-home). Bare base URL; Nix adds /v1.";
-          deciderApi = endpoint litellm "Decider classifier model for thinking-router. Bare base URL; Nix adds /v1.";
+          llmApi = endpoint litellm "Chat models for pi (provider litellm-home). Bare base URL, without /v1.";
+          deciderApi = endpoint litellm "Decider classifier model for thinking-router. Bare base URL, without /v1.";
           ttsApi = endpoint homelabSwap "Text-to-speech: tts-speech, voice mode, narrated-video, narrated-presentation. Bare base URL; each tool adds /v1.";
           sttApi = endpoint homelabSwap "Speech-to-text: stt-transcribe, the narration check, yue2 lyric check, song-cover lyrics and word timing. Bare base URL; each tool adds its own path (/v1/..., /upstream/...).";
           imageApi = endpoint sparkSwap "ComfyUI image models, bare base URL (comfy adds /upstream/comfyui).";
