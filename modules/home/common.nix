@@ -1,5 +1,7 @@
 {
+  config,
   lib,
+  pkgs,
   ...
 }:
 
@@ -18,6 +20,24 @@
     ./vcs
     ./tools
   ];
+
+  # The system-level nix.gc runs as root and never expires this user's profile
+  # generations, so they need their own job.
+  nix.gc = {
+    automatic = true;
+    dates = "weekly";
+    options = "--delete-older-than 8d";
+  };
+
+  # Home Manager's launchd agent passes `options` as a single argument, which
+  # nix-collect-garbage rejects. Spell the arguments out on macOS.
+  launchd.agents.nix-gc.config.ProgramArguments = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin (
+    lib.mkForce [
+      "${if config.nix.package != null then config.nix.package else pkgs.nix}/bin/nix-collect-garbage"
+      "--delete-older-than"
+      "8d"
+    ]
+  );
 
   # Let Home Manager install and manage itself.
   programs.home-manager.enable = true;
