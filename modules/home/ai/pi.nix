@@ -262,8 +262,8 @@ in
       "chat"
       "chat-fast"
       "coding"
-      "coding-pi:thinking"
-      "coding-pi:thinking-coding"
+      "coding-pi:medium"
+      "coding-pi:xhigh"
       "instruct"
       "instruct-reasoning"
       "orchestrator"
@@ -348,7 +348,7 @@ in
             contextWindow = 196608;
           }
           {
-            id = "coding-pi:thinking";
+            id = "coding-pi:medium";
             reasoning = true;
             thinkingLevelMap = reasoningThinkingLevelMap;
             input = [
@@ -358,7 +358,7 @@ in
             contextWindow = 196608;
           }
           {
-            id = "coding-pi:thinking-coding";
+            id = "coding-pi:xhigh";
             reasoning = true;
             thinkingLevelMap = reasoningThinkingLevelMap;
             input = [
