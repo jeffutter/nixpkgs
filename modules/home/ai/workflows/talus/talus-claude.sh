@@ -6,12 +6,12 @@
 # it starts is `claude` running the ralph-scree-loop workflow instead of `pi` running /ralph-scree.
 #
 #   talus-claude preflight ID...                 tools, root checkout, tickets; subtasks folded
-#   talus-claude launch ID MAX_PER_TICKET REVIEW_EVERY
+#   talus-claude launch ID LOOP_ARGS
 #                                                worktree + scree move + herdr space + claude
 #   talus-claude wait TERM PATH RESULT_FILE [SECONDS]
 #                                                block until the worker finishes, exits, stalls, or
 #                                                SECONDS
-#   talus-claude nudge TERM RESULT_FILE MAX_PER_TICKET REVIEW_EVERY
+#   talus-claude nudge TERM RESULT_FILE LOOP_ARGS
 #                                                tell a stalled worker to rerun its workflow
 #   talus-claude drafts PATH                     ids of the agent drafts in that checkout
 #   talus-claude promote PATH ID...              draft -> ready for each id, in that checkout
@@ -19,9 +19,11 @@
 #                                                whether its branch is already in the current branch
 #   talus-claude cleanup BRANCH PATH TERM        after a merge: close the Herdr space, remove the
 #                                                worktree and branch (refuses unless merged and clean)
-#   talus-claude rerun TERM PATH RESULT_FILE MAX_PER_TICKET REVIEW_EVERY
+#   talus-claude rerun TERM PATH RESULT_FILE LOOP_ARGS
 #                                                clear the result and tell an idle worker to run
 #                                                its workflow again (for follow-up tickets)
+#
+# LOOP_ARGS is the JSON object the worker passes to ralph-scree-loop; it is handed through as is.
 #
 # Every subcommand prints exactly one JSON object as its last stdout line and exits 0, errors
 # included ({"ok":false,"error":...}), so the caller always has something to parse.
@@ -45,6 +47,10 @@ main_root() {
   local common
   common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || return 1
   realpath "${common%/.git}"
+}
+
+require_loop_args() {
+  jq -e 'type == "object"' <<<"$1" >/dev/null 2>&1 || fail "loop args are not a JSON object: $1"
 }
 
 # Sets ROOT. Not called through $(...): fail() must exit the script, not a subshell.
@@ -192,11 +198,10 @@ ensure_checkout() {
 }
 
 cmd_launch() {
-  [ "$#" = 3 ] || fail "usage: talus-claude launch ID MAX_PER_TICKET REVIEW_EVERY"
-  local id max_per review
+  [ "$#" = 2 ] || fail "usage: talus-claude launch ID LOOP_ARGS"
+  local id args=$2
   id=$(printf '%s' "$1" | tr '[:lower:]' '[:upper:]')
-  max_per=$2
-  review=$3
+  require_loop_args "$args"
   require_root
 
   local t
@@ -231,8 +236,7 @@ cmd_launch() {
   # The worker's whole first message. A Claude session counts a plain request to run a named
   # workflow as opt-in; the result file is how this script knows the loop finished, since the
   # session goes idle as soon as the workflow starts in the background.
-  local args prompt
-  args=$(emit --argjson m "$max_per" --argjson r "$review" '{maxIterations:$m,reviewEvery:$r}')
+  local prompt
   # The harness shows this message to every agent the workflow starts, as "the user request that
   # wins over the task text". A bare "do not do the work yourself" made one of those agents refuse
   # its own extraction task, so the message says the workflow's agents are expected to work.
@@ -377,9 +381,9 @@ cmd_cleanup() {
 # Type a retry request into a stalled worker. Sent as one message; the worker treats it like the
 # first prompt. If the workflow is in fact still running it is told to do nothing.
 cmd_nudge() {
-  [ "$#" = 4 ] || fail "usage: talus-claude nudge TERM RESULT_FILE MAX_PER_TICKET REVIEW_EVERY"
-  local term=$1 result=$2 max_per=$3 review=$4 args msg out
-  args=$(emit --argjson m "$max_per" --argjson r "$review" '{maxIterations:$m,reviewEvery:$r}')
+  [ "$#" = 3 ] || fail "usage: talus-claude nudge TERM RESULT_FILE LOOP_ARGS"
+  local term=$1 result=$2 args=$3 msg out
+  require_loop_args "$args"
   msg="Your ralph-scree-loop workflow is not running and no result file exists. Check /workflows. If it is still running, do nothing. Otherwise run the saved workflow ralph-scree-loop again (Workflow tool) with args $args, then write the value it returns, as JSON, to $result with the Write tool. If it fails again, write {\"stopReason\":\"failed\",\"error\":\"<the error text>\"} to that file instead. Its agents must carry out their own tasks and return the structured output they are asked for."
   out=$(hc send "$term" "$msg" 2>&1) || fail "hc send to $term failed: $(tail3 "$out")"
   emit --arg t "$term" '{ok:true,nudged:$t}'
@@ -409,11 +413,11 @@ cmd_promote() {
 # The worker session is still alive after it writes its result (it just goes idle), so follow-up
 # tickets are worked by telling that same session to run the workflow again.
 cmd_rerun() {
-  [ "$#" = 5 ] || fail "usage: talus-claude rerun TERM PATH RESULT_FILE MAX_PER_TICKET REVIEW_EVERY"
-  local term=$1 path=$2 result=$3 max_per=$4 review=$5 info args msg out
+  [ "$#" = 4 ] || fail "usage: talus-claude rerun TERM PATH RESULT_FILE LOOP_ARGS"
+  local term=$1 path=$2 result=$3 args=$4 info msg out
+  require_loop_args "$args"
   info=$(hc get "$term" --json 2>&1) || fail "terminal $term is gone; its worktree is $path - start the loop there by hand"
   [ "$(jq -r .state <<<"$info")" = live ] || fail "terminal $term has exited; its worktree is $path - start the loop there by hand"
-  args=$(emit --argjson m "$max_per" --argjson r "$review" '{maxIterations:$m,reviewEvery:$r}')
   rm -f "$result"
   msg="New ready tickets were added in this checkout. Run the saved workflow ralph-scree-loop again (Workflow tool) with args $args, then write the value it returns, as JSON, to $result with the Write tool, and stop. Do not do the tickets' work in this top-level session. The workflow's agents must carry out their own tasks and return the structured output they are asked for."
   out=$(hc send "$term" "$msg" 2>&1) || fail "hc send to $term failed: $(tail3 "$out")"

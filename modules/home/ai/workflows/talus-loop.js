@@ -13,7 +13,7 @@ export const meta = {
   description:
     "Fan scree tickets out across worktrees: one supervised Claude session per ticket running ralph-scree-loop",
   whenToUse:
-    'Work several scree tickets in parallel, each in its own worktree. Run from the root checkout. Args: ticket ids as an array or a string ("SCR-1 SCR-2 --concurrency 2 --max-per-ticket 8 --review-every 3 --follow-ups 2"), or { tickets, concurrency, maxPerTicket, reviewEvery, followUps }.',
+    'Work several scree tickets in parallel, each in its own worktree. Run from the root checkout. Args: ticket ids as an array or a string ("SCR-1 SCR-2 --concurrency 2 --max-per-ticket 8 --review-every 3 --follow-ups 2 --plan-model opus --execute-model sonnet --review-model opus"), or { tickets, concurrency, maxPerTicket, reviewEvery, followUps, planModel, executeModel, reviewModel }. An omitted model is the worker session\'s default.',
   phases: [
     {
       title: "Preflight",
@@ -76,6 +76,9 @@ const ARGS = (() => {
     "--max-per-ticket": "maxPerTicket",
     "--review-every": "reviewEvery",
     "--follow-ups": "followUps",
+    "--plan-model": "planModel",
+    "--execute-model": "executeModel",
+    "--review-model": "reviewModel",
   };
   for (let i = 0; i < tokens.length; i++) {
     const t = tokens[i];
@@ -96,6 +99,17 @@ const FOLLOW_UPS = (() => {
   const n = typeof ARGS.followUps === "string" ? Number(ARGS.followUps.trim()) : ARGS.followUps;
   return Number.isInteger(n) && n >= 0 ? n : DEFAULT_FOLLOW_UPS;
 })();
+
+// The args every worker hands its ralph-scree-loop, as one JSON word so talus-claude passes them
+// through without knowing the keys. JSON.stringify drops the models that were not given.
+const model = (v) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
+const LOOP_ARGS = {
+  maxIterations: MAX_PER_TICKET,
+  reviewEvery: REVIEW_EVERY,
+  planModel: model(ARGS.planModel),
+  executeModel: model(ARGS.executeModel),
+  reviewModel: model(ARGS.reviewModel),
+};
 
 const shq = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
 
@@ -158,7 +172,7 @@ if (queue.length === 0) {
   return { stopReason: "nothing", report: "talus: nothing left to launch once subtasks were folded into their parents." };
 }
 log(
-  `start: ${queue.length} ticket(s), concurrency ${CONCURRENCY}, ${MAX_PER_TICKET} execute(s) per checkout, review every ${REVIEW_EVERY}`,
+  `start: ${queue.length} ticket(s), concurrency ${CONCURRENCY}, worker loop args ${JSON.stringify(LOOP_ARGS)}`,
 );
 
 const finished = [];
@@ -177,7 +191,7 @@ async function supervise(ticketId, l) {
       nudges++;
       log(`${ticketId}: session idle with no result; asking it to rerun its workflow (${nudges}/${MAX_NUDGES})`);
       const n = await helper(
-        `talus-claude nudge ${shq(l.term)} ${shq(l.resultFile)} ${MAX_PER_TICKET} ${REVIEW_EVERY}`,
+        `talus-claude nudge ${shq(l.term)} ${shq(l.resultFile)} ${shq(JSON.stringify(LOOP_ARGS))}`,
         { phase: "Supervise", label: `nudge ${ticketId}` },
       );
       if (n.ok) continue;
@@ -193,7 +207,7 @@ async function supervise(ticketId, l) {
 
 async function work(ticketId) {
   const l = await helper(
-    `talus-claude launch ${shq(ticketId)} ${MAX_PER_TICKET} ${REVIEW_EVERY}`,
+    `talus-claude launch ${shq(ticketId)} ${shq(JSON.stringify(LOOP_ARGS))}`,
     { phase: "Launch", label: `launch ${ticketId}` },
   );
   if (!l.ok) {
@@ -230,7 +244,7 @@ async function work(ticketId) {
     log(`${ticketId}: review filed ${promoted.join(", ")}; marked ready, rerunning the loop (follow-up ${n}/${FOLLOW_UPS})`);
     followNotes.push(`follow-ups ${promoted.join(", ")}`);
     const rr = await helper(
-      `talus-claude rerun ${shq(l.term)} ${shq(l.path)} ${shq(l.resultFile)} ${MAX_PER_TICKET} ${REVIEW_EVERY}`,
+      `talus-claude rerun ${shq(l.term)} ${shq(l.path)} ${shq(l.resultFile)} ${shq(JSON.stringify(LOOP_ARGS))}`,
       { phase: "Supervise", label: `rerun ${ticketId}` },
     );
     if (!rr.ok) {

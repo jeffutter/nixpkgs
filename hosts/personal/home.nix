@@ -23,7 +23,10 @@ in
   home.packages = [
     evenhub-simulator
     pkgs.local.claude-duet
+    pkgs.local.human-muscle-rig
   ];
+
+  programs.claude-code.skills.exercise-figure = "${pkgs.local.human-muscle-rig}/share/skills/exercise-figure";
 
   jeff.enableClaudeVoice = true;
 }

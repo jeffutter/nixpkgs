@@ -14,13 +14,16 @@ Fixed values:
 - Any common audio format works. The server converts to 16 kHz mono itself, so do not pre-convert.
 
 Models:
-- `parakeet` (Parakeet TDT 0.6B v3; also answered by `stt` and `whisper-1`): the default. Very fast (a short clip takes about 0.1s) and strong on English and other European languages. Output has punctuation.
-- `crisperwhisper`: slower (about 1x realtime on short clips) and more verbatim, so it keeps fillers and false starts. Use it when the user wants a word-for-word transcript. Its weights are non-commercial.
-- `nemotron-asr`: multilingual alternative. It sometimes merges words and doubles spaces after periods. Use it only to compare.
+- `cohere-nano`: the default. Punctuated and keeps fillers. Slower than most (about 0.7x the clip's length).
+- `cohere-transcribe`: the larger Cohere model, and much faster (seconds for a minute of audio). Use it for long recordings.
+- `qwen3-asr`: fast alternative. It may add quotation marks around what it takes for reported speech.
+- `nemotron-asr`: fast multilingual alternative. It drops some commas and doubles spaces after periods.
+- `parakeet` (Parakeet TDT 0.6B v3; also answered by `stt` and `whisper-1`): the fastest. It is the model behind `--words`.
+- `crisperwhisper`: the most verbatim, and marks fillers as `[UM]` and `[UH]`. Use it when the user wants a word-for-word transcript. About 0.7x the clip's length. Its weights are non-commercial.
 
 Steps:
 
-1. Run `stt transcribe` with the default model. Pass `--language` only when the audio is not English.
+1. Run `stt transcribe` with the default model. Pass `--language` only when the audio is not English. For a recording over 10 minutes, use `--model cohere-transcribe`, because the default can exceed the 600s request timeout.
 
 2. Read the transcript against what you know. Names, acronyms, and technical terms are the likeliest errors. Name each one you doubt in your report instead of silently fixing it.
 

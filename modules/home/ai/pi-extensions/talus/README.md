@@ -4,13 +4,13 @@ Two commands work together:
 
 | command | file | what it does |
 | --- | --- | --- |
-| `/ralph-scree [max] [reviewEvery]` | `../ralph-scree/index.ts` | inner loop: churns the scree tickets that live in **one** checkout — plan, execute, review — with headless `pi` workers and a liveness watchdog. |
-| `/talus SCR-1 SCR-2 ... [--concurrency N]` | this directory | outer loop: fans a list of tickets out across git worktrees, one supervised session each running `/ralph-scree`. |
+| `/ralph-scree [max] [reviewEvery] [--plan-model M] [--execute-model M] [--review-model M]` | `../ralph-scree/index.ts` | inner loop: churns the scree tickets that live in **one** checkout — plan, execute, review — with headless `pi` workers and a liveness watchdog. |
+| `/talus SCR-1 SCR-2 ... [--concurrency N] [--plan-model M] [--execute-model M] [--review-model M]` | this directory | outer loop: fans a list of tickets out across git worktrees, one supervised session each running `/ralph-scree`. |
 
 Under Claude Code, the same fan-out is the `talus-loop` workflow
 (`../../workflows/talus-loop.js`, commands in `../../workflows/talus/talus-claude.sh`): it starts
 `claude` running the `ralph-scree-loop` workflow in each worktree instead of `pi` running
-`/ralph-scree`.
+`/ralph-scree`. Both pass `--plan-model`, `--execute-model` and `--review-model` to their workers.
 
 Run talus from the **root checkout** of a repo (`/talus` refuses elsewhere, because it has to
 hand work to other sessions). It needs `wt`, `scree`, `hc` and `herdr-app` on PATH.
@@ -30,7 +30,7 @@ hand work to other sessions). It needs `wt`, `scree`, `hc` and `herdr-app` on PA
    (`hc run --bg --label herdr.space=talus-<id> -- …`) and names the space `<SCR-12 title>`. End
    that terminal and the space goes with it. Children die with your session by default — that is
    `hc`'s behaviour, no `--outlive-parent`.
-5. Starts `pi` in it with `/ralph-scree <max-per-ticket> <review-every>` as its first message.
+5. Starts `pi` in it with `/ralph-scree <max-per-ticket> <review-every> [model flags]` as its first message.
 
 Then it supervises: every 45 s it reads each worktree's board (`scree list`) and each session's
 state (`hc get`). A worktree with no ready or active agent tickets left is **drained** and its

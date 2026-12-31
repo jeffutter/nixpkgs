@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+FLAKE_DIR="${HOME}/.config/home-manager"
+PKG="${FLAKE_DIR}/pkgs/human-muscle-rig/default.nix"
+REPO="robin38n/human-muscle-rig"
+
+echo "Fetching latest human-muscle-rig release..."
+LATEST=$(curl -sfL "https://api.github.com/repos/${REPO}/releases/latest" | jq -r '.tag_name | ltrimstr("v")')
+
+if [[ ! "$LATEST" =~ ^[0-9][0-9.]*$ ]]; then
+  echo "error: failed to fetch latest release from GitHub" >&2
+  exit 1
+fi
+
+CURRENT=$(sed -n 's/^  version = "\(.*\)";$/\1/p' "$PKG")
+
+echo "Current: $CURRENT  Latest: $LATEST"
+
+if [[ "$LATEST" == "$CURRENT" && "${1:-}" != "--force" ]]; then
+  echo "Already at latest version, nothing to do."
+  exit 0
+fi
+
+# Work on a copy, and put it back unless every hash was found.
+BACKUP=$(mktemp "${TMPDIR:-/tmp}/human-muscle-rig.XXXXXX")
+cp "$PKG" "$BACKUP"
+trap 'cp "$BACKUP" "$PKG"; rm -f "$BACKUP"' EXIT
+
+# Hashes are never printed: DLP tooling flags SRI/sha strings in command output.
+prefetch() {
+  nix store prefetch-file --json "$@" 2>/dev/null | jq -r .hash
+}
+
+# Replace the hash on the first line that starts with the given name, after an optional marker line.
+set_hash() {
+  local name="$1" hash="$2" after="${3:-.}"
+  if [[ -n "$hash" && ! "$hash" =~ ^sha256-[A-Za-z0-9+/]+=*$ ]]; then
+    echo "error: no hash for ${name}" >&2
+    exit 1
+  fi
+  NAME="$name" HASH="$hash" AFTER="$after" perl -0pi -e '
+    s/(\Q$ENV{AFTER}\E.*?\n\s+\Q$ENV{NAME}\E = ")[^"]*"/$1$ENV{HASH}"/s or die "no $ENV{NAME} in the package\n";
+  ' "$PKG"
+}
+
+VERSION="$LATEST" perl -pi -e 's/^  version = "[^"]*"/  version = "$ENV{VERSION}"/' "$PKG"
+
+HASH=$(prefetch --unpack "https://github.com/${REPO}/archive/refs/tags/v${LATEST}.tar.gz") || true
+set_hash hash "${HASH:-missing}" "fetchFromGitHub {"
+for ARCHIVE in male male-head-muscles female female-head-muscles; do
+  HASH=$(prefetch "https://github.com/${REPO}/releases/download/v${LATEST}/human-muscle-rig-${ARCHIVE}-${LATEST}.zip") || true
+  set_hash "$ARCHIVE" "${HASH:-missing}" "mapAttrsToList"
+done
+
+# The pnpm fetcher's hash is only known from building it.
+set_hash hash "" "fetchPnpmDeps {"
+HASH=$(nix build "${FLAKE_DIR}#human-muscle-rig.pnpmDeps" --no-link 2>&1 | sed -n 's/^ *got: *//p') || true
+set_hash hash "${HASH:-missing}" "fetchPnpmDeps {"
+
+trap - EXIT
+rm -f "$BACKUP"
+echo "Updated human-muscle-rig: $CURRENT -> $LATEST"
